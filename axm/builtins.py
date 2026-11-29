@@ -6,6 +6,7 @@ import time
 import re 
 import math 
 import random 
+import struct
 
 class Builtins:
     def __init__(self, runtime):
@@ -474,3 +475,102 @@ class Builtins:
         if n < -1 or n > 1:
             raise RuntimeError(f"ASIN: input must be in [-1, 1], got {n}")
         return math.asin(n)
+    
+    # -- FILE I/O ---
+    def READ_BYTES(self, path):
+        with open(str(path), "rb") as f:
+            return bytearray(f.read())
+    
+    def WRITE_BYTES(self, path, buf):
+        if not isinstance(buf, (bytearray, bytes)):
+            raise TypeError(f"Expected byte buffer, got {type(buf).__name__}")
+        with open(str(path), "wb") as f:
+            written = f.write(buf)
+        return written
+
+    def READ_TEXT(self, path, encoding="utf-8"):
+        with open(str(path), "r", encoding=encoding) as f:
+            return f.read()
+
+    def WRITE_TEXT(self, path, text, encoding="utf-8"):
+        with open(str(path), "w", encoding=encoding) as f:
+            return f.write(str(text))
+    
+    # --- BITWISE FUNCTION ---
+    def BIT_AND(self, a, b):
+        return int(a) & int(b)
+
+    def BIT_OR(self, a, b):
+        return int(a) | int(b)
+
+    def BIT_XOR(self, a, b):
+        return int(a) ^ int(b)
+
+    def BIT_NOT(self, a, width=None):
+        val = ~int(a)
+        if width is not None:
+            mask = (1 << int(width)) - 1
+            return val & mask
+        return val
+
+    def SHL(self, a, n, width=None):
+        shift = int(n)
+        if shift < 0:
+            raise ValueError("SHL shift count cannot be negative")
+        val = int(a) << shift
+        if width is not None:
+            mask = (1 << int(width)) - 1
+            return val & mask
+        return val
+
+    def SHR(self, a, n):
+        shift = int(n)
+        if shift < 0:
+            raise ValueError("SHR shift count cannot be negative")
+        return int(a) >> shift
+    
+    # --- BYTE BUFFER & U8 / U16 / U32 ---
+    def BYTES(self, size):
+        n = int(size)
+        if n < 0:
+            raise ValueError("BYTES size cannot be negative")
+        return bytearray(n)
+    
+    def _check_buf_bounds(self, buf, addr, length):
+        if not isinstance(buf, (bytearray, bytes)):
+            raise TypeError(f"Expected byte buffer, got {type(buf).__name__}")
+        idx = int(addr)
+        if idx < 0 or idx + length > len(buf):
+            raise IndexError(
+                f"Buffer access out of bounds: addr={idx}, len={length}, buf_size={len(buf)}"
+            )
+        return idx 
+    
+    def READ_U8(self, buf, addr):
+        idx = self._check_buf_bounds(buf, addr, 1)
+        return buf[idx]
+    
+    def WRITE_U8(self, buf, addr, val):
+        idx = self._check_buf_bounds(buf, addr, 1)
+        buf[idx] = int(val) & 0xFF 
+        return buf[idx]
+    
+    def READ_U16(self, buf, addr):
+        idx = self._check_buf_bounds(buf, addr,  2)
+        return struct.unpack_from("<H", buf, idx)[0]
+    
+    def WRITE_U16(self, buf, addr, val):
+        idx = self._check_buf_bounds(buf, addr, 2)
+        masked = int(val) & 0xFFFF
+        struct.pack_into("<H", buf, idx, masked)
+        return masked
+
+    def READ_U32(self, buf, addr):
+        idx = self._check_buf_bounds(buf, addr, 4)
+        return struct.unpack_from("<I", buf, idx)[0]
+
+    def WRITE_U32(self, buf, addr, val):
+        idx = self._check_buf_bounds(buf, addr, 4)
+        masked = int(val) & 0xFFFFFFFF
+        struct.pack_into("<I", buf, idx, masked)
+        return masked
