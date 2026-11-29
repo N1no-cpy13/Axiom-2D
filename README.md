@@ -6,26 +6,26 @@
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Python](https://img.shields.io/badge/python-3.8%2B-yellow)
 
-**Axiom 2D** is a lightweight tick-based game engine written in Python, featuring a custom scripting language called **AXM**. The engine separates game logic (Python core) from gameplay scripting (AXM) for maximum flexibility.
+**Axiom 2D** is a lightweight tick-based game engine written in Python, featuring a custom scripting language called **AXM**. The engine separates game logic (Python core) from gameplay scripting (AXM) for maximum flexibility, with support for `dt`-driven timing
 
-> **Core Concept**: World ticks → Entities move → AXM scripts react
+> **Core Concept**: World ticks → Entities move & cool down → AXM scripts react
 
 ---
 
 ## Quick Features
 
 - **3D World Space** (x, y, z coordinates) with 2D gameplay
-- **Tick-based Loop** - Configurable interval (default 0.01s)
-- **Entity System** - Health, position, velocity, collision, tags, teleport, heal
+- **Tick-based Loop** - Configurable interval (default 0.01s), with `dt`-based entity cooldown decay and `World.tick` advancement during `SLEEP`
+- **Entity System** - Health, position, velocity, collision, tags, teleport, heal, and `dt`-based cooldowns
 - **World Queries** - Find by role, tag, radius, nearest
 - **AXM Scripting Language** - Custom syntax with lexer, parser, runtime
+- **Raw File I/O Builtins** - `READ_BYTES`, `WRITE_BYTES`, `READ_TEXT`, and `WRITE_TEXT` for text I/O
 - **Object-Oriented** - `CLASS`, `NEW`, `SELF`, `SUPER`, inheritance, method override
 - **Control Flow** - `IF/ELIF/ELSE`, `WHILE`, `FOR`, `SWITCH/CASE/DEFAULT`
 - **AXC Module System** - Import `.axc` modules, namespaces, nested imports
 - **Dict, List, NULL** - `{"key": value}`, `[1, 2, 3]`, `NULL` keyword
 - **Deprecation System** - Warn user about old syntax (configurable)
 - **JSON Configuration** - Easy world setup
-- **No Dependencies** - Pure Python standard library
 
 ---
 
@@ -33,18 +33,21 @@
 
 ```bash
 # Clone the repository
-git clone https://github.com/N1no-cpy13/Axiom-2D.git
+git clone [https://github.com/N1no-cpy13/Axiom-2D.git](https://github.com/N1no-cpy13/Axiom-2D.git)
 cd Axiom-2D
 
 # Run with default configuration
 python axiom.py
+
 ```
 
 ## Hello World in AXM
+
 Create a file `hello.axm`:
 
 ```axm
 SAY "Hello, Axiom 2D!"
+
 ```
 
 Edit `GAME_CONFIG.json`:
@@ -57,6 +60,7 @@ Edit `GAME_CONFIG.json`:
   "DEBUG": false,
   "WORLD_ENTITY": {}
 }
+
 ```
 
 Run:
@@ -64,6 +68,25 @@ Run:
 ```bash
 python axiom.py
 # Output: [AXIOM] Hello, Axiom 2D!
+
+```
+
+---
+
+## Cooldowns & Timed `SLEEP`
+
+Entities support `dt`-driven cooldown timers updated in `World.tick(dt)`, and `SLEEP` advances world time incrementally so cooldowns decay accurately during script pauses.
+
+```axm
+@player.set_cooldown("attack", 0.6)
+IF @player.is_on_cooldown("attack")
+  SAY "Attack cooling down"
+
+SLEEP 700 MS
+
+IF NOT @player.is_on_cooldown("attack")
+  SAY "Ready to strike"
+
 ```
 
 ---
@@ -94,18 +117,20 @@ CLASS Dog EXTENDS Animal
 VAR d = NEW Dog("Rex")
 SAYF "d.speak(): {d.speak()}"
 # Output: Dog: Rex says Woof
+
 ```
 
 **Features:**
-- `CLASS` declaration with `VAR` (attributes) and `TASK` (methods)
-- `NEW` to instantiate
-- `SELF` for instance reference
-- `SUPER()` for parent method/constructor access
-- Single inheritance with `EXTENDS`
-- Method overriding
-- Deep copy of default attributes
-- Dynamic attribute access (`instance[key]`)
-- `to_string()` automatically called on `SAY instance`
+
+* `CLASS` declaration with `VAR` (attributes) and `TASK` (methods)
+* `NEW` to instantiate
+* `SELF` for instance reference
+* `SUPER()` for parent method/constructor access
+* Single inheritance with `EXTENDS`
+* Method overriding
+* Deep copy of default attributes
+* Dynamic attribute access (`instance[key]`)
+* `to_string()` automatically called on `SAY instance`
 
 ---
 
@@ -119,6 +144,7 @@ SAYF "d.speak(): {d.speak()}"
 VAR version = "1.0"
 TASK Add(a, b)
   RETURN a + b
+
 ```
 
 **File**: `main.axm`
@@ -127,6 +153,7 @@ TASK Add(a, b)
 IMPORT "utils.axc"
 SAYF "version: {utils.version}"
 SAYF "1 + 2 = {utils.Add(1, 2)}"
+
 ```
 
 **Output**:
@@ -134,14 +161,15 @@ SAYF "1 + 2 = {utils.Add(1, 2)}"
 ```
 [AXIOM] version: 1.0
 [AXIOM] 1 + 2 = 3
+
 ```
 
 **Features:**
 
-- Access: `module_name.variable`, `module_name.Function()`, `module_name.ClassName`
-- Circular check: prevents circular imports
-- Class in module: `NEW module.ClassName(...)`
-- Inheritance from module: `CLASS Child EXTENDS module.Parent`
+* Access: `module_name.variable`, `module_name.Function()`, `module_name.ClassName`
+* Circular check: prevents circular imports
+* Class in module: `NEW module.ClassName(...)`
+* Inheritance from module: `CLASS Child EXTENDS module.Parent`
 
 ---
 
@@ -160,6 +188,7 @@ SAY KEYS(d1)                       // ['c']
 SAY VALUES(d1)                     // [3]
 VAR merged = MERGE(d1, d2)
 SAY CLEAR(d1)
+
 ```
 
 ---
@@ -180,13 +209,15 @@ SWITCH x
     SAY "other"
 
 // Output: two
+
 ```
 
 **Notes:**
-- Each `CASE` auto-break (no fall-through).
-- `DEFAULT` optional.
-- `CASE` can use expressions: `CASE score >= 90`.
-- Nested `SWITCH` supported.
+
+* Each `CASE` auto-break (no fall-through).
+* `DEFAULT` optional.
+* `CASE` can use expressions: `CASE score >= 90`.
+* Nested `SWITCH` supported.
 
 ---
 
@@ -198,17 +229,18 @@ Deprecated syntax still works, but warns user.
 
 ```json
 "DEPRECATION_MODE": "warn"
+
 ```
 
 | Mode | Behavior |
-|------|----------|
+| --- | --- |
 | `"warn"` | Print warning, continue (default) |
 | `"error"` | Raise `SyntaxError`, stop script |
 | `"ignore"` | No warning, continue |
 
 **Deprecated**:
 
-- `FUN` → **use `TASK`** (still works, warns user)
+* `FUN` → **use `TASK**` (still works, warns user)
 
 **Example**:
 
@@ -220,6 +252,7 @@ FUN add(a, b)
 // New (no warning)
 TASK add(a, b)
   RETURN a + b
+
 ```
 
 ---
@@ -238,6 +271,7 @@ axm/modules/
 ├── colorama.axc      — ANSI color for terminal
 ├── inventory.axc     — Inventory & item management
 └── timer.axc         — Timer, Cooldown, Stopwatch
+
 ```
 
 **Usage**:
@@ -246,11 +280,13 @@ axm/modules/
 IMPORT "axm/modules/math.axc"
 SAYF "PI = {math.PI}"
 SAYF "Square(5) = {math.Square(5)}"
+
 ```
 
 ---
 
 ## Documentation
+
 For detailed documentation, see the `Documentations` folder:
 
 ```text
@@ -282,11 +318,13 @@ Documentations/
     ├── if_else.axm
     ├── lists.axm
     └── while.axm
+
 ```
 
 ---
 
 ## Configuration
+
 Edit `GAME_CONFIG.json`:
 
 ```json
@@ -318,36 +356,32 @@ Edit `GAME_CONFIG.json`:
     }
   }
 }
+
 ```
 
 **Notes**:
 
-- `WORLD_BOUNDS` **optional** — if not set, world is infinite
-- `MIN_Z`/`MAX_Z` **optional** — if not set, z-axis is infinite
-- `MAX_WHILE_ITERATIONS` **optional** — default 10000 (prevent infinite loop)
-- `DEBUG` **optional** — default false (print `[TICK]` logs if true)
-- `DEPRECATION_MODE` **optional** — default `"warn"` (`"warn"`, `"error"`, `"ignore"`)
+* `WORLD_BOUNDS` **optional** — if not set, world is infinite
+* `MIN_Z`/`MAX_Z` **optional** — if not set, z-axis is infinite
+* `MAX_WHILE_ITERATIONS` **optional** — default 10000 (prevent infinite loop)
+* `DEBUG` **optional** — default false (print `[TICK]` logs if true)
+* `DEPRECATION_MODE` **optional** — default `"warn"` (`"warn"`, `"error"`, `"ignore"`)
 
 ---
 
-## 🐛 Recent Changes (v1.0.0)
+## 🐛 Recent Changes (v1.1.0)
 
 ### 🚀 New Features
 
-- **`SWITCH`/`CASE`/`DEFAULT`**: auto-break, expressions in case, nested switch
-- **Object-Oriented Programming**: `CLASS`, `NEW`, `SELF`, `SUPER`, inheritance, method override
-- **Dynamic attribute access**: `instance[key]` for get/set
-- **`to_string()`** automatically called on `SAY instance`
-- **Instance as dict key**
-- **Power operator (`**`)**: right-associative, unary minus precedence
-- **`%`** (modulo) and **`%=`** (compound modulo)
+* **Cooldowns & `SLEEP` time sync**: `dt`-based entity cooldowns and incremental `World.tick` advancement during `SLEEP`
+* **Bitwise & byte buffer builtins**: `BIT_AND`, `BIT_OR`, `BIT_XOR`, `BIT_NOT`, `SHL`, `SHR`, `BYTES`, and little-endian `READ/WRITE_U8/U16/U32` with bounds checking
+* **Raw file I/O builtins**: `READ_BYTES`, `WRITE_BYTES`, `READ_TEXT`, and `WRITE_TEXT`
 
 ---
 
 ### 🐛 Bug Fixes
 
-- **`LEN`**: support `dict`
-- **Lexer**: bracket for parentheses (multi-line function/new args)
+- **NONE**
 
 ---
 
