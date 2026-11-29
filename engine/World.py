@@ -111,6 +111,10 @@ class World:
     
     # game tick 
     def tick(self, dt=0.0):
+        if dt > 0:
+            for entity in list(self.entities.values()):
+                entity.tick_cooldown(dt)
+                
         for entity in list(self.entities.values()):
             entity.update(self)
         self.cleanup_dead_entities()

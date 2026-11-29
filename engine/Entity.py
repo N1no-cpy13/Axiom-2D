@@ -21,6 +21,7 @@ class Entity:
         
         self._last_move = None
         self._position = [x, y, z]
+        self._cooldowns = {}
     
     @property 
     def position(self):
@@ -133,6 +134,26 @@ class Entity:
             "position": list(self.position),
             "tags": list(self.tags),
         }
+    
+    def set_cooldown(self, name, duration):
+        self._cooldowns[name] = max(0.0, float(duration))
+    
+    def get_cooldown(self, name):
+        return self._cooldowns.get(name, 0.0)
+     
+    def is_on_cooldown(self, name):
+        return self._cooldowns.get(name, 0.0) > 0.0
+    
+    def tick_cooldown(self, dt):
+        if dt <= 0 or not self._cooldowns:
+            return 
+        for name in list(self._cooldowns.keys()):
+            remaining = self._cooldowns[name] - dt 
+            if remaining > 0.0:
+                self._cooldowns[name] = remaining 
+            else:
+                del self._cooldowns[name]
+        
     
     def __repr__(self):
         return f"Entity(id={self.id}, name='{self.name}', role='{self.role}', hp={self.health}/{self.max_health}, pos={self.position})"

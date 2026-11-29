@@ -679,7 +679,19 @@ class Runtime:
                 raise AXMRuntimeError(f"Invalid time unit: {unit}")
             
             if seconds > 0:
-                time.sleep(seconds)
+                deadline = time.perf_counter() + float(seconds)
+                last = time.perf_counter()
+                while  True:
+                    now = time.perf_counter()
+                    if now >= deadline:
+                        break
+                    step_dt = min(now - last, deadline - now, 0.1)
+                    last = now 
+                    if step_dt > 0:
+                        self.dt = step_dt
+                        if self.world is not None and hasattr(self.world, "tick"):
+                            self.world.tick(step_dt)
+                    time.sleep(min(0.02, max(0.0, deadline - now)))
                 
         # DAMAGE
         elif isinstance(node, Damage):
