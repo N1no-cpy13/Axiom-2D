@@ -5,6 +5,7 @@ from axm.lexer import lex
 from axm.parser import parse
 from axm.runtime import Runtime
 from engine.World import World
+import time 
 
 
 def load_game_config(path="GAME_CONFIG.json"):
@@ -69,17 +70,19 @@ def run():
 
     runtime.load(ast)
 
+    last_time = time.perf_counter()
         # --- main loop ---
     while runtime.running:
-        tick_start = time.time()
+        now = time.perf_counter()
+        dt = min(now - last_time, 0.1)
+        last_time = now 
         
-        world.tick()      # Update entities (movement, collision)
-        runtime.tick()    # Execute AXM script until yield/program end
-        
-        elapsed = time.time() - tick_start
-        sleep_time = world_tick - elapsed
-        if sleep_time > 0:
-            time.sleep(sleep_time)
+        world.tick(dt)
+        runtime.tick(dt)
+        time.sleep(world_tick)
+    
+    # Flush final world state/events after runtime finishes
+    world.tick(0.0)
 
 if __name__ == "__main__":
     try:

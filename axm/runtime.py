@@ -52,6 +52,7 @@ class Runtime:
         self.events = EventBus()
         if hasattr(self.world, "set_event_emitter"):
             self.world.set_event_emitter(self.events.emit)
+        self.dt = 0.0
 
     # Basic tools
     def get_entity(self, name):
@@ -604,7 +605,8 @@ class Runtime:
                 
         return None  
     
-    def tick(self):
+    def tick(self, dt=0.0):
+        self.dt = dt 
         if not self.running:
             return
         
