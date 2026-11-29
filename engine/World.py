@@ -10,6 +10,7 @@ class World:
         self.entity_names = {}
         self.bounds = None
         self.debug = False
+        self._event_emitter = None
     
     def add_entity(self, name, role, health, x, y, z=0):
         if name in self.entity_names:
@@ -26,16 +27,33 @@ class World:
         if ent:
             self.entity_names.pop(ent.name, None)
     
+    def set_event_emitter(self, emitter):
+        self._event_emitter = emitter 
+    
+    def _emit(self, event_name, payload=None):
+        if callable(self._event_emitter):
+            self._event_emitter(event_name, payload)
+    
     def cleanup_dead_entities(self):
-        dead_ids = []
-        for entity_id, entity in self.entities.items():
-            if entity.IsDead:
-                dead_ids.append(entity_id)
+        dead_entities = [
+            entity for entity in self.entities.values() if entity.IsDead
+        ]
         
-        for entity_id in dead_ids:
-            self.remove_entity(entity_id)
+        for entity in dead_entities:
+            payload = {
+                "entity": entity,
+                "id": entity.id,
+                "name": entity.name,
+                "role": entity.role,
+                "x": entity.x,
+                "y": entity.y,
+                "z": entity.z,
+            }
+            self.remove_entity(entity.id)
+            self._emit("entity_died", payload)
         
-        return len(dead_ids)
+        return len(dead_entities)
+        
     
     def get_entity(self, entity_id):
         return self.entities.get(entity_id)

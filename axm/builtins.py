@@ -146,6 +146,22 @@ class Builtins:
         
         return True
     
+    def ON(self, event_name, handler):
+        if not isinstance(event_name, str) or not event_name:
+            raise RuntimeError("ON: event_name must be a non-empty string")
+        
+        if isinstance(handler, str):
+            callback = lambda payload, fn=handler: self.runtime.call_function(fn, [payload])
+        elif callable(handler):
+            callback = lambda payload, cb=handler: cb(payload)
+        else:
+            raise RuntimeError(
+                f"ON: handler must be function name or callable, got {type(handler).__name__}"
+            )
+        
+        self.runtime.events.on(event_name, callback)
+        return True
+    
     def _unescape(self, text):
         """
         Process common escape sequences in a string.

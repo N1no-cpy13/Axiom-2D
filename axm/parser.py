@@ -521,6 +521,12 @@ class Parser:
             return self.parse_sleep()
         if t.type == "FOR":
             return self.parse_for()
+        if t.type == "DAMAGE":
+            self.eat("DAMAGE")
+            target = self.parse_expression()
+            amount = self.parse_expression()
+            self.skip_newlines()
+            return Damage(target, amount)
         if t.type == "BREAK":
             self.eat("BREAK")
             self.skip_newlines()

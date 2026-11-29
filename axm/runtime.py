@@ -3,7 +3,7 @@
 from .builtins import Builtins
 import time
 from .ast import *
-from .signals import Signal, ReturnSignal, BreakSignal, ContinueSignal
+from .signals import Signal, ReturnSignal, BreakSignal, ContinueSignal, EventBus
 from .module_loader import ModuleLoader
 
 class Instance:
@@ -48,6 +48,10 @@ class Runtime:
         self.module_loader = ModuleLoader(self)
                 
         self.builtins = Builtins(self)
+        
+        self.events = EventBus()
+        if hasattr(self.world, "set_event_emitter"):
+            self.world.set_event_emitter(self.events.emit)
 
     # Basic tools
     def get_entity(self, name):
@@ -55,6 +59,49 @@ class Runtime:
         if not ent:
             raise AXMRuntimeError(f"Entity '{name}' not found")
         return ent
+    
+    def emit_event(self, event_name, payload=None):
+        return self.events.emit(event_name, payload)
+    
+    def call_function(self, name, args=None):
+        args = args or []
+        funcdef = self.functions.get(name)
+        if not funcdef or not isinstance(funcdef, FunctionDef):
+            raise AXMRuntimeError(f"Function '{name}' not defined")
+        
+        self.push_scope({})
+        func_scope = self.current_scope()
+        
+        for i, param in enumerate(funcdef.params):
+            if i < len(args):
+                arg_value = args[i]
+                if param.param_type:
+                    expected_type = param.param_type
+                    actual_type = self.get_type_name(arg_value)
+                    if not self.is_type_match(expected_type, actual_type):
+                        self.pop_scope()
+                        raise AXMRuntimeError(
+                            f"Parameter '{param.name}' expects {expected_type}, got {actual_type}"
+                        )
+                func_scope[param.name] = arg_value
+            elif param.default is not None:
+                func_scope[param.name] = self.eval(param.default)
+            else:
+                self.pop_scope()
+                raise AXMRuntimeError(
+                    f"Missing required parameter '{param.name}' for function '{name}'"
+                )
+                
+        try:
+            for stmt in funcdef.body:
+                result = self.execute_node(stmt)
+                if isinstance(result, ReturnSignal):
+                    return result.value 
+        finally:
+            self.pop_scope()
+        
+        return None
+                
     
     def axm_format_bool(self, value):
         if isinstance(value, bool):
@@ -574,15 +621,18 @@ class Runtime:
             
             if isinstance(result, BreakSignal):
                 self.pc += 1
+                if self.pc >= len(self.program):
+                    self.running = False
                 return 
             
-            self.pc+=1
-            
-            if is_yield:
-                return 
+            self.pc += 1
             
             if self.pc >= len(self.program):
-                self.running = False 
+                self.running = False
+                return
+            
+            if is_yield:
+                return
 
     def execute_node(self, node):
 
