@@ -233,6 +233,19 @@ def lex(code: str):
             isnum = ch.isdigit()
             
             if isnum:
+                if ch == "0" and pos + 1 < len(line) and line[pos + 1] in ("x", "X"):
+                    pos += 2
+                    hex_start = pos
+                    while pos < len(line) and line[pos] in "0123456789abcdefABCDEF":
+                        pos += 1
+                    if pos == hex_start:
+                        raise LexerError(f"Hex literal tidak valid di line {line_no}")
+                    if pos < len(line) and (line[pos].isalnum() or line[pos] == "_"):
+                        raise LexerError(f"Karakter hex tidak valid '{line[pos]}' di line {line_no}")
+                    word = line[start:pos]
+                    tokens.append(Token("NUMBER", int(word, 16), line_no))
+                    continue
+
                 dotseen = False 
                 while pos < len(line):
                     ch2 = line[pos]
