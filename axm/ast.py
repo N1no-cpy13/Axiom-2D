@@ -207,6 +207,13 @@ class LogicalOp(Expr):
             return f"LogicalOp(NOT {self.left})"
         return f"LogicalOp({self.left} {self.op} {self.right})"
 
+class UnaryOp(Expr):
+    def __init__(self, op, operand):
+        self.op = op
+        self.operand = operand
+    def __repr__(self):
+        return f"UnaryOp({self.op} {self.operand})"
+
 class Number(Expr):
     def __init__(self, value):
         self.value = value

@@ -100,9 +100,42 @@ class Parser:
         return self.parse_comparison()
     
     def parse_comparison(self):
-        left = self.parse_addition()
+        left = self.parse_bitwise_or()
         while self.cur().type == "OP" and self.cur().value in ("==", ">", "<", "!=", ">=", "<="):
-            op = self.cur().value 
+            op = self.cur().value
+            self.eat("OP")
+            right = self.parse_bitwise_or()
+            left = BinaryOp(left, op, right)
+        return left 
+    
+    def parse_bitwise_or(self):
+        left = self.parse_bitwise_xor()
+        while self.cur().type == "OP" and self.cur().value == ".|":
+            self.eat("OP")
+            right = self.parse_bitwise_xor()
+            left = BinaryOp(left, ".|", right)
+        return left 
+    
+    def parse_bitwise_xor(self):
+        left = self.parse_bitwise_and()
+        while self.cur().type == "OP" and self.cur().value == ".^":
+            self.eat("OP")
+            right = self.parse_bitwise_and()
+            left = BinaryOp(left, ".^", right)
+        return left 
+    
+    def parse_bitwise_and(self):
+        left = self.parse_shift()
+        while self.cur().type == "OP" and self.cur().value == ".&":
+            self.eat("OP")
+            right = self.parse_shift()
+            left = BinaryOp(left, ".&", right)
+        return left 
+    
+    def parse_shift(self):
+        left = self.parse_addition()
+        while self.cur().type == "OP" and self.cur().value in ("<<", ">>"):
+            op = self.cur().value
             self.eat("OP")
             right = self.parse_addition()
             left = BinaryOp(left, op, right)
@@ -111,22 +144,26 @@ class Parser:
     def parse_addition(self):
         left = self.parse_multiplication()
         while self.cur().type == "OP" and self.cur().value in ("+", "-"):
-            op = self.cur().value 
+            op = self.cur().value
             self.eat("OP")
             right = self.parse_multiplication()
             left = BinaryOp(left, op, right)
-        return left 
+        return left
     
     def parse_multiplication(self):
         left = self.parse_unary()
         while self.cur().type == "OP" and self.cur().value in ("*", "/", "%"):
-            op = self.cur().value 
+            op = self.cur().value
             self.eat("OP")
             right = self.parse_unary()
             left = BinaryOp(left, op, right)
         return left 
     
     def parse_unary(self):
+        if self.cur().type == "OP" and self.cur().value == "~":
+            self.eat("OP")
+            operand = self.parse_unary()
+            return UnaryOp("~", operand)
         if self.cur().type == "OP" and self.cur().value in ("-", "+"):
             op = self.cur().value
             self.eat("OP")

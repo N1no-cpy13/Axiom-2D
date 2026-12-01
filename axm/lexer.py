@@ -211,18 +211,43 @@ def lex(code: str):
             if line.startswith("**", pos):
                 tokens.append(Token("OP", "**", line_no))
                 pos += 2
-                continue
+                continue 
+            if line.startswith("<<", pos):
+                tokens.append(Token("OP", "<<", line_no))
+                pos += 2
+                continue 
+            if line.startswith(">>", pos):
+                tokens.append(Token("OP", ">>", line_no))
+                pos += 2
+                continue 
+            if line.startswith(".&", pos):
+                tokens.append(Token("OP", ".&", line_no))
+                pos += 2
+                continue 
+            if line.startswith(".|", pos):
+                tokens.append(Token("OP", ".|", line_no))
+                pos += 2
+                continue 
+            if line.startswith(".^", pos):
+                tokens.append(Token("OP", ".^", line_no))
+                pos += 2
+                continue 
+            
+            if ch == "~":
+                tokens.append(Token("OP", "~", line_no))
+                pos += 1
+                continue 
             
             if ch in "+-*/%<>=":
                 if ch == '=':
                     tokens.append(Token("ASSIGN", "=", line_no))
                 else:
                     tokens.append(Token("OP", ch, line_no))
-                pos += 1 
-                continue
-
-            # DOT
-            if ch == '.':
+                pos += 1
+                continue 
+            
+            # DOT 
+            if ch == ".":
                 tokens.append(Token("DOT", ".", line_no))
                 pos += 1
                 continue

@@ -469,6 +469,30 @@ class Runtime:
                 return left >= right 
             elif op == "<=":
                 return left <= right
+            elif op == ".&":
+                if not isinstance(left, int) or isinstance(left, bool) or not isinstance(right, int) or isinstance(right, bool):
+                    raise AXMRuntimeError("Bitwise '.&' requires integer operands")
+                return left & right 
+            elif op == ".|":
+                if not isinstance(left, int) or isinstance(left, bool) or not isinstance(right, int) or isinstance(right, bool):
+                    raise AXMRuntimeError("Bitwise '.|' requires integer operands")
+                return left | right 
+            elif op == ".^":
+                if not isinstance(left, int) or isinstance(left, bool) or not isinstance(right, int) or isinstance(right, bool):
+                    raise AXMRuntimeError("Bitwise '.^' requires integer operands")
+                return left ^ right 
+            elif op == "<<":
+                if not isinstance(left, int) or isinstance(left, bool) or not isinstance(right, int) or isinstance(right, bool):
+                    raise AXMRuntimeError("Bitwise '<<' requires integer operands")
+                if right < 0:
+                    raise AXMRuntimeError("Shift count cannot be negative")
+                return left << right 
+            elif op == ">>":
+                if not isinstance(left, int) or isinstance(left, bool) or not isinstance(right, int) or isinstance(right, bool):
+                    raise AXMRuntimeError("Bitwise '>>' requires integer operands")
+                if right < 0:
+                    raise AXMRuntimeError("Shift count cannot be negative")
+                return left >> right
             else:
                 raise AXMRuntimeError(f"Unsupported operator: {op}")
         
@@ -492,7 +516,15 @@ class Runtime:
                 return left_bool or right_bool
             else:
                 raise AXMRuntimeError(f"Unknown logical operator: {expr.op}")
-             
+        
+        elif isinstance(expr, UnaryOp):
+                operand = self.eval(expr.operand)
+                if expr.op == "~":
+                    if not isinstance(operand, int) or isinstance(operand, bool):
+                        raise AXMRuntimeError("Bitwise '~' requires integer operand")
+                    return ~operand
+                raise AXMRuntimeError(f"Unsupported unary operator: {expr.op}")
+        
         elif isinstance(expr, FunctionCall):
             return self.execute_node(expr)
             
