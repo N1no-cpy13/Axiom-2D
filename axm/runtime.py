@@ -29,6 +29,14 @@ class BoundMethod:
     def __call__(self, *args):
         return self.runtime._call_method(self.instance, self.method_def, list(args))
 
+class FuncPtrValue:
+    def __init__(self, func_name, func_def, runtime):
+        self.func_name = func_name
+        self.func_def = func_def
+        self.runtime = runtime
+    def __repr__(self):
+        return f"<fnptr {self.func_name}>"
+
 class AXMRuntimeError(Exception):
     pass
 
@@ -295,6 +303,37 @@ class Runtime:
     def current_scope(self):
         return self.scope_stack[-1] if self.scope_stack else None
     
+    def _invoke_user_function(self, name, funcdef, args):
+        self.push_scope({})
+        func_scope = self.current_scope()
+        for i, param in enumerate(funcdef.params):
+            if i < len(args):
+                arg_value = args[i]
+                if param.param_type:
+                    expected_type = param.param_type
+                    actual_type = self.get_type_name(arg_value)
+                    if not self.is_type_match(expected_type, actual_type):
+                        self.pop_scope()
+                        raise AXMRuntimeError(
+                            f"Parameter '{param.name}' expects {expected_type}, got {actual_type}"
+                        )
+                func_scope[param.name] = arg_value
+            elif param.default is not None:
+                func_scope[param.name] = self.eval(param.default)
+            else:
+                self.pop_scope()
+                raise AXMRuntimeError(
+                    f"Missing required parameter '{param.name}' for function '{name}'"
+                )
+        try:
+            for stmt in funcdef.body:
+                result = self.execute_node(stmt)
+                if isinstance(result, ReturnSignal):
+                    return result.value
+        finally:
+            self.pop_scope()
+        return None
+    
     def load(self, ast):
         self.program = ast 
         self.pc = 0
@@ -380,7 +419,22 @@ class Runtime:
             
         elif isinstance(expr, Variable):
             return self.lookup(expr.name)
-            return val
+        
+        elif isinstance(expr, FuncPtr):
+            func_name = expr.func_name
+            if hasattr(self.builtins, func_name) and callable(getattr(self.builtins, func_name)) and func_name not in self.functions:
+                raise AXMRuntimeError(f"Function pointers cannot target builtin function '{func_name}'")
+            func_def = self.functions.get(func_name)
+            if not isinstance(func_def, FunctionDef):
+                raise AXMRuntimeError(f"Function '{func_name}' not defined")
+            return FuncPtrValue(func_name, func_def, self)
+        
+        elif isinstance(expr, CallExpr):
+            target_val = self.eval(expr.callee)
+            if not isinstance(target_val, FuncPtrValue):
+                raise AXMRuntimeError(f"Target is not a function pointer: {type(target_val).__name__}")
+            arg_vals = [self.eval(a) for a in expr.args]
+            return self._invoke_user_function(target_val.func_name, target_val.func_def, arg_vals)
                 
         elif isinstance(expr, EntityRef):
             return self.get_entity(expr.name)
@@ -877,6 +931,15 @@ class Runtime:
             # get func def
             funcdef = self.functions.get(node.name)
             if not funcdef:
+                # Try funcptr stored in var/scope 
+                try:
+                    ptr_val = self.lookup(node.name)
+                except AXMRuntimeError:
+                    ptr_val = None 
+                if isinstance(ptr_val, FuncPtrValue):
+                    arg_vals = [self.eval(arg) for arg in node.args]
+                    return self._invoke_user_function(ptr_val.func_name, ptr_val.func_def, arg_vals)
+                    
                 # Try builtins 
                 builtinf = getattr(self.builtins, node.name, None)
                 if builtinf and callable(builtinf):
@@ -941,16 +1004,7 @@ class Runtime:
                         f"Missing required parameter '{param.name}' for function '{node.name}'"
                     )
             
-            # Execute function body 
-            try:
-                for stmt in funcdef.body:
-                    result = self.execute_node(stmt)
-                    if isinstance(result, ReturnSignal):
-                        return result.value 
-            finally:
-                self.pop_scope()
-            
-            return None 
+            return self._invoke_user_function(node.name, funcdef, args)
         
         # MethodCall
         elif isinstance(node, MethodCall):

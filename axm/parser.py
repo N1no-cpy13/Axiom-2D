@@ -160,16 +160,21 @@ class Parser:
         return left 
     
     def parse_unary(self):
-        if self.cur().type == "OP" and self.cur().value == "~":
-            self.eat("OP")
-            operand = self.parse_unary()
-            return UnaryOp("~", operand)
-        if self.cur().type == "OP" and self.cur().value in ("-", "+"):
-            op = self.cur().value
+        if self.cur().type == "OP" and self.cur().value == "&":
+            next_tok = self.tokens[self.pos + 1] if self.pos + 1 < len(self.tokens) else Token("EOF")
+            if next_tok.type == "IDENT":
+                self.eat("OP")
+                fn_name = self.cur().value 
+                self.eat("IDENT")
+                return FuncPtr(fn_name)
+        if self.cur().type == "OP" and self.cur().value in ("-", "+", "~"):
+            op = self.cur().value 
             self.eat("OP")
             operand = self.parse_unary()
             if op == "-":
                 return BinaryOp(Number(0), "-", operand)
+            if op == "~":
+                return BinaryOp(operand, "~", None)
             return operand
         return self.parse_power()
     
@@ -456,6 +461,16 @@ class Parser:
                 attr = self.cur().value 
                 self.eat("IDENT")
                 expr = Attribute(expr, attr)
+            elif self.cur().type == "LPAREN" and not isinstance(expr, FunctionCall):
+                self.eat("LPAREN")
+                args = []
+                if self.cur().type != "RPAREN":
+                    args.append(self.parse_expression())
+                    while self.cur().type == "COMMA":
+                        self.eat("COMMA")
+                        args.append(self.parse_expression())
+                self.eat("RPAREN")
+                expr = CallExpr(expr, args)
             else:
                 break
         
@@ -644,10 +659,21 @@ class Parser:
                 self.skip_newlines()
                 return Assignment(name, value)
             
-            # function call 
+            # funccall or funcptrcall
             elif next_token.type == "LPAREN":
                 self.eat("IDENT")
-                return self.parse_function_call(name)
+                call_node = self.parse_function_call(name)
+                if self.cur().type == "LPAREN":
+                    args = []
+                    self.eat("LPAREN")
+                    if self.cur().type != "RPAREN":
+                        args.append(self.parse_expression())
+                        while self.cur().type == "COMMA":
+                            self.eat("COMMA")
+                            args.append(self.parse_expression())
+                    self.eat("RPAREN")
+                    return CallExpr(call_node, args)
+                return call_node
                 
             # common variable 
             else:

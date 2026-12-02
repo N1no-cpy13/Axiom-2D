@@ -238,7 +238,7 @@ def lex(code: str):
                 pos += 1
                 continue 
             
-            if ch in "+-*/%<>=":
+            if ch in "+-*/%<>=&|^~":
                 if ch == '=':
                     tokens.append(Token("ASSIGN", "=", line_no))
                 else:

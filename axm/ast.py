@@ -297,3 +297,16 @@ class SelfExpr(Expr):
 class SuperExpr(Expr):
     def __repr__(self):
         return "Super()"
+
+class FuncPtr(Expr):
+    def __init__(self, func_name):
+        self.func_name = func_name
+    def __repr__(self):
+        return f"FuncPtr(&{self.func_name})"
+
+class CallExpr(Expr):
+    def __init__(self, callee, args):
+        self.callee = callee
+        self.args = args
+    def __repr__(self):
+        return f"CallExpr({self.callee}({self.args}))"
