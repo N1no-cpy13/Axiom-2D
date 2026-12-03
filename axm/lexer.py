@@ -232,6 +232,14 @@ def lex(code: str):
                 tokens.append(Token("OP", ".^", line_no))
                 pos += 2
                 continue 
+            if line.startswith("|>", pos):
+                tokens.append(Token("PIPE", "|>", line_no))
+                pos += 2
+                continue 
+            if line.startswith("..", pos):
+                tokens.append(Token("DOTDOT", "..", line_no))
+                pos += 2
+                continue
             
             if ch == "~":
                 tokens.append(Token("OP", "~", line_no))
@@ -276,7 +284,9 @@ def lex(code: str):
                     ch2 = line[pos]
                     if ch2.isspace():
                         break 
-                    if ch2 == '.':
+                    if line.startswith("..", pos):
+                        break 
+                    if ch2 == ".":
                         if dotseen:
                             break 
                         dotseen = True 
@@ -287,6 +297,9 @@ def lex(code: str):
                     pos += 1
                
                 word = line[start:pos]
+                if not word:
+                    pos += 1
+                    continue
                 if '.' in word:
                     tokens.append(Token("NUMBER", float(word), line_no))
                 else:

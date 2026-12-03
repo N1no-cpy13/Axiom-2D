@@ -72,7 +72,15 @@ class Parser:
 
     # ---------- expression parser ----------
     def parse_expression(self):
-        return self.parse_or()
+        return self.parse_pipe()
+    
+    def parse_pipe(self):
+        left = self.parse_or()
+        while self.cur().type == "PIPE":
+            self.eat("PIPE")
+            right = self.parse_or()
+            left = PipeExpr(left, right)
+        return left
     
     def parse_or(self):
         left = self.parse_and()
@@ -451,9 +459,21 @@ class Parser:
         while True:
             if self.cur().type == "LBRACKET":
                 self.eat("LBRACKET")
-                index = self.parse_expression()
-                self.eat("RBRACKET")
-                expr = IndexAccess(expr, index)
+                if self.cur().type == "DOTDOT":
+                    self.eat("DOTDOT")
+                    end = None if self.cur().type == "RBRACKET" else self.parse_expression()
+                    self.eat("RBRACKET")
+                    expr = SliceAccess(expr, None, end)
+                else:
+                    first = self.parse_expression()
+                    if self.cur().type == "DOTDOT":
+                        self.eat("DOTDOT")
+                        end = None if self.cur().type == "RBRACKET" else  self.parse_expression()
+                        self.eat("RBRACKET")
+                        expr = SliceAccess(expr, first, end)
+                    else:
+                        self.eat("RBRACKET")
+                        expr = IndexAccess(expr, first)
             elif self.cur().type == "DOT":
                 self.eat("DOT")
                 if self.cur().type != "IDENT":
@@ -526,6 +546,13 @@ class Parser:
                 args.append(self.parse_expression())
         self.eat("RPAREN")
         return FunctionCall(name, args)
+    
+    def parse_pipe_tail(self, expr):
+        while self.cur().type == "PIPE":
+            self.eat("PIPE")
+            right = self.parse_or()
+            expr = PipeExpr(expr, right)
+        return expr
 
     # ---------- entry ----------
     def parse(self):
@@ -596,6 +623,8 @@ class Parser:
             if self.cur().type in ("MOVE", "DAMAGE", "HEAL"):
                 return self.parse_entity_action_from_expr(expr)
             
+            expr = self.parse_pipe_tail(expr)
+            self.skip_newlines()
             return expr 
         
         if t.type == "SELF" or t.type == "SUPER":
@@ -607,6 +636,7 @@ class Parser:
                 self.skip_newlines()
                 return Assignment(expr, value)
             
+            expr = self.parse_pipe_tail(expr)
             self.skip_newlines()
             return expr
         
@@ -624,9 +654,11 @@ class Parser:
                     self.skip_newlines()
                     return Assignment(var_expr, value)
                 else:
-                    return var_expr
+                    expr = self.parse_pipe_tail(var_expr)
+                    self.skip_newlines()
+                    return expr
             
-            # index assignment
+            # idx/slice assignment
             if next_token and next_token.type == "LBRACKET":
                 var_expr = self.parse_primary()
                 
@@ -636,10 +668,10 @@ class Parser:
                     self.skip_newlines()
                     return Assignment(var_expr, value)
                 else:
-                    # if not an assignment, return as expr 
-                    return var_expr
-            
-            
+                    expr = self.parse_pipe_tail(var_expr)
+                    self.skip_newlines()
+                    return expr
+
             # compound assignment
             elif next_token and next_token.type == "COMPOUND_OP":
                 self.eat("IDENT")
@@ -672,13 +704,17 @@ class Parser:
                             self.eat("COMMA")
                             args.append(self.parse_expression())
                     self.eat("RPAREN")
-                    return CallExpr(call_node, args)
-                return call_node
+                    call_node = CallExpr(call_node, args)
+                expr = self.parse_pipe_tail(call_node)
+                self.skip_newlines()
+                return expr
                 
-            # common variable 
+            # common variable / pipe
             else:
                 self.eat("IDENT")
-                return Variable(name)
+                expr = self.parse_pipe_tail(Variable(name))
+                self.skip_newlines()
+                return expr
                 
         if t.type == "NEWLINE":
             self.eat("NEWLINE")

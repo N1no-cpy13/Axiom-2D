@@ -669,6 +669,70 @@ class Runtime:
                     raise AXMRuntimeError(f"List index {index} out of range (length {len(target)})")
             
             raise AXMRuntimeError(f"Cannot index type: {type(target).__name__}")
+        
+        elif isinstance(expr, SliceAccess):
+            target = self.eval(expr.target)
+            start = self.eval(expr.start) if expr.start is not None else None
+            end = self.eval(expr.end) if expr.end is not None else None
+            
+            if start is not None and (not isinstance(start, int) or isinstance(start, bool)):
+                raise AXMRuntimeError(f"Slice start must be integer, got {type(start).__name__}")
+            if end is not None and (not isinstance(end, int) or isinstance(end, bool)):
+                raise AXMRuntimeError(f"Slice end must be integer, got {type(end).__name__}")
+            
+            if isinstance(target, (bytearray, bytes, list, str)):
+                return target[start:end]
+            
+            raise AXMRuntimeError(f"Cannot slice type: {type(target).__name__}")
+        
+        elif isinstance(expr, PipeExpr):
+            piped_val = self.eval(expr.left)
+            stage = expr.right 
+            
+            if isinstance(stage, FunctionCall):
+                extra_args = [self.eval(a) for a in stage.args]
+                all_args = [piped_val] + extra_args
+                
+                funcdef = self.functions.get(stage.name)
+                if isinstance(funcdef, FunctionDef):
+                    return self._invoke_user_function(stage.name, funcdef, all_args)
+                
+                try:
+                    ptr_val = self.lookup(stage.name)
+                except AXMRuntimeError:
+                    ptr_val = None
+                if isinstance(ptr_val, FuncPtrValue):
+                    return self._invoke_user_function(ptr_val.func_name, ptr_val.func_def, all_args)
+                
+                builtinf = getattr(self.builtins, stage.name, None)
+                if builtinf and callable(builtinf):
+                    return builtinf(*all_args)
+                
+                raise AXMRuntimeError(f"Function '{stage.name}' not defined")
+            
+            if isinstance(stage, Variable):
+                funcdef = self.functions.get(stage.name)
+                if isinstance(funcdef, FunctionDef):
+                    return self._invoke_user_function(stage.name, funcdef, [piped_val])
+                
+                try:
+                    val = self.lookup(stage.name)
+                except AXMRuntimeError:
+                    val = None
+                if isinstance(val, FuncPtrValue):
+                    return self._invoke_user_function(val.func_name, val.func_def, [piped_val])
+                
+                builtinf = getattr(self.builtins, stage.name, None)
+                if builtinf and callable(builtinf):
+                    return builtinf(piped_val)
+                
+                raise AXMRuntimeError(f"Pipe target '{stage.name}' is not a callable function or pointer")
+            
+            if isinstance(stage, FuncPtr):
+                ptr_val = self.eval(stage)
+                return self._invoke_user_function(ptr_val.func_name, ptr_val.func_def, [piped_val])
+            
+            raise AXMRuntimeError(f"Invalid pipe stage: {type(stage).__name__}")
             
         else:
             raise AXMRuntimeError(f"Cannot evaluate expression: {expr}")

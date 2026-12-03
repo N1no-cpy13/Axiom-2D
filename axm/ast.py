@@ -310,3 +310,18 @@ class CallExpr(Expr):
         self.args = args
     def __repr__(self):
         return f"CallExpr({self.callee}({self.args}))"
+
+class SliceAccess(Expr):
+    def __init__(self, target, start, end):
+        self.target = target
+        self.start = start  # Expr or None
+        self.end = end      # Expr or None
+    def __repr__(self):
+        return f"Slice({self.target}[{self.start}..{self.end}])"
+
+class PipeExpr(Expr):
+    def __init__(self, left, right):
+        self.left = left    # Expr
+        self.right = right  # Expr (FunctionCall, CallExpr, Variable, FuncPtr, Attribute, MethodCall)
+    def __repr__(self):
+        return f"Pipe({self.left} |> {self.right})"
