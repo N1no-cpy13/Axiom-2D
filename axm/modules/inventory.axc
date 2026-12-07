@@ -1,7 +1,7 @@
 // inventory.axc - Inventory & Item management module
 // Usage: IMPORT "axm/modules/inventory.axc"
 
-VAR __VERSION__ = "1.0"
+VAR __VERSION__ = "1.0.1"
 VAR __AUTHOR__ = "AXIOM TEAM"
 
 // ============================================
@@ -39,28 +39,28 @@ CLASS Item
     RETURN SELF
   
   TASK get_stat(key, default = 0)
-    IF HAS_KEY(stats, key)
-      RETURN stats[key]
+    IF HAS_KEY(SELF.stats, key)
+      RETURN SELF.stats[key]
     RETURN default
   
   TASK total_value()
-    RETURN price * quantity
+    RETURN SELF.price * SELF.quantity
   
   TASK is_stackable()
-    RETURN max_stack > 1
+    RETURN SELF.max_stack > 1
   
   TASK can_stack_with(other)
-    IF name != other.name
+    IF SELF.name != other.name
       RETURN FALSE
-    IF item_type != other.item_type
+    IF SELF.item_type != other.item_type
       RETURN FALSE
     RETURN TRUE
   
   TASK add_quantity(n)
-    quantity = quantity + n
-    IF quantity > max_stack
-      VAR overflow = quantity - max_stack
-      quantity = max_stack
+    SELF.quantity = SELF.quantity + n
+    IF SELF.quantity > SELF.max_stack
+      VAR overflow = SELF.quantity - SELF.max_stack
+      SELF.quantity = SELF.max_stack
       RETURN overflow
     RETURN 0
   
@@ -74,18 +74,18 @@ CLASS Item
   
   TASK to_dict()
     RETURN {
-      "name": name,
-      "description": description,
-      "price": price,
-      "quantity": quantity,
-      "max_stack": max_stack,
-      "type": item_type,
-      "rarity": rarity,
-      "stats": stats
+      "name": SELF.name,
+      "description": SELF.description,
+      "price": SELF.price,
+      "quantity": SELF.quantity,
+      "max_stack": SELF.max_stack,
+      "type": SELF.item_type,
+      "rarity": SELF.rarity,
+      "stats": SELF.stats
     }
   
   TASK to_string()
-    RETURN name + " x" + STR(quantity) + " (" + rarity + " " + item_type + ")"
+    RETURN SELF.name + " x" + STR(SELF.quantity) + " (" + SELF.rarity + " " + SELF.item_type + ")"
 
 // ============================================
 // CLASS ItemFactory
@@ -137,31 +137,31 @@ CLASS Inventory
     RETURN result
   
   TASK is_full()
-    RETURN LEN(items) >= max_slots
+    RETURN LEN(SELF.items) >= SELF.max_slots
   
   TASK size()
-    RETURN LEN(items)
+    RETURN LEN(SELF.items)
   
   TASK is_empty()
-    RETURN LEN(items) == 0
+    RETURN LEN(SELF.items) == 0
   
   TASK add(item)
-    FOR existing IN items
+    FOR existing IN SELF.items
       IF existing.can_stack_with(item)
         VAR overflow = existing.add_quantity(item.quantity)
         IF overflow == 0
           RETURN TRUE
         item.quantity = overflow
     
-    IF is_full()
+    IF SELF.is_full()
       RETURN FALSE
-    APPEND(items, item)
+    APPEND(SELF.items, item)
     RETURN TRUE
   
   TASK add_many(item_list)
     VAR added = 0
     FOR item IN item_list
-      IF add(item)
+      IF SELF.add(item)
         added = added + 1
     RETURN added
   
@@ -175,104 +175,115 @@ CLASS Inventory
           SELF.items[i] = NULL
           SELF.items = SELF._filter_not_null(SELF.items)
         RETURN removed
-      i += 1
+      i = i + 1
     RETURN 0
   
   TASK remove_at(index)
-    IF index < 0 OR index >= LEN(items)
+    IF index < 0 OR index >= LEN(SELF.items)
       RETURN NULL
-    VAR item = items[index]
-    items[index] = NULL
-    items = _filter_not_null(items)
+    VAR item = SELF.items[index]
+    SELF.items[index] = NULL
+    SELF.items = SELF._filter_not_null(SELF.items)
     RETURN item
   
   TASK get(item_name)
-    FOR item IN items
+    FOR item IN SELF.items
       IF item.name == item_name
         RETURN item
     RETURN NULL
   
   TASK has(item_name)
-    RETURN get(item_name) != NULL
+    RETURN SELF.get(item_name) != NULL
   
   TASK count(item_name)
     VAR total = 0
-    FOR item IN items
+    FOR item IN SELF.items
       IF item.name == item_name
         total = total + item.quantity
     RETURN total
   
   TASK get_by_type(item_type)
     VAR result = []
-    FOR item IN items
+    FOR item IN SELF.items
       IF item.item_type == item_type
         APPEND(result, item)
     RETURN result
   
   TASK get_by_rarity(rarity)
     VAR result = []
-    FOR item IN items
+    FOR item IN SELF.items
       IF item.rarity == rarity
         APPEND(result, item)
     RETURN result
   
   TASK get_weapons()
-    RETURN get_by_type("weapon")
+    RETURN SELF.get_by_type("weapon")
   
   TASK get_armors()
-    RETURN get_by_type("armor")
+    RETURN SELF.get_by_type("armor")
   
   TASK get_consumables()
-    RETURN get_by_type("consumable")
+    RETURN SELF.get_by_type("consumable")
   
   TASK total_value()
     VAR total = 0
-    FOR item IN items
+    FOR item IN SELF.items
       total = total + item.total_value()
     RETURN total
   
   TASK sort_by_name()
-    SORT(items, FALSE)
+    // Manual bubble sort — SORT() builtin tidak bisa compare Instance
+    VAR n = LEN(SELF.items)
+    VAR i = 0
+    WHILE i < n - 1 DO
+      VAR j = i + 1
+      WHILE j < n DO
+        IF SELF.items[j].name < SELF.items[i].name
+          VAR temp = SELF.items[i]
+          SELF.items[i] = SELF.items[j]
+          SELF.items[j] = temp
+        j = j + 1
+      i = i + 1
     RETURN SELF
   
   TASK sort_by_price(reverse = TRUE)
-    VAR n = LEN(items)
+    VAR n = LEN(SELF.items)
     VAR i = 0
     WHILE i < n - 1 DO
       VAR j = i + 1
       WHILE j < n DO
         VAR should_swap = FALSE
         IF reverse
-          IF items[j].price > items[i].price
+          IF SELF.items[j].price > SELF.items[i].price
             should_swap = TRUE
         ELSE
-          IF items[j].price < items[i].price
+          IF SELF.items[j].price < SELF.items[i].price
             should_swap = TRUE
         IF should_swap
-          VAR temp = items[i]
-          items[i] = items[j]
-          items[j] = temp
+          VAR temp = SELF.items[i]
+          SELF.items[i] = SELF.items[j]
+          SELF.items[j] = temp
         j = j + 1
       i = i + 1
     RETURN SELF
   
   TASK clear()
-    items = []
+    SELF.items = []
     RETURN SELF
   
   TASK to_dict()
     VAR result = []
-    FOR item IN items
+    FOR item IN SELF.items
       APPEND(result, item.to_dict())
     RETURN {
-      "owner": owner_name,
-      "max_slots": max_slots,
+      "owner": SELF.owner_name,
+      "max_slots": SELF.max_slots,
       "items": result
     }
   
   TASK to_string()
-    VAR result = "Inventory of " + owner_name + " (" + STR(size()) + "/" + STR(max_slots) + "):"
-    FOR item IN items
+    VAR result = "Inventory of " + SELF.owner_name + " (" + STR(SELF.size()) + "/" + STR(SELF.max_slots) + "):"
+    FOR item IN SELF.items
       result = result + "\n  - " + item.to_string()
     RETURN result
 

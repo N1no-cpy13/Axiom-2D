@@ -1,97 +1,467 @@
-// math.axc - Math utilities module
+// math.axc - Math utilities module (basic + advanced)
 // Usage: IMPORT "axm/modules/math.axc"
+//
+// Conventions:
+// - lowercase = basic ops (add, sub, mul, div, sqrt, sin, ...)
+// - PascalCase = advanced ops (geometry, stats, sequences, ...)
+// Both styles are available; PascalCase versions are kept as aliases
+// for backward compatibility with math.axc v1.x / v2.0.
 
-VAR __VERSION__ = "1.0"
+VAR __VERSION__ = "2.1"
 VAR __AUTHOR__ = "AXIOM TEAM"
 
-// Constants
-VAR PI = 3.14159
-VAR E = 2.71828
-VAR TAU = 6.28318
+// ============================================
+// CONSTANTS
+// ============================================
+VAR PI = 3.14159265358979
+VAR E = 2.71828182845905
+VAR TAU = 6.28318530717959
+VAR PHI = 1.61803398874989
+VAR SQRT2 = 1.41421356237310
+VAR LN2 = 0.69314718055995
+VAR LN10 = 2.30258509299405
+VAR INF = 1e308
+VAR EPSILON = 1e-10
 
-// Basic operations
-TASK Square(x)
-  RETURN x * x
+// ============================================
+// BASIC ARITHMETIC (lowercase)
+// ============================================
+TASK add(a, b)
+  RETURN a + b
 
-TASK Cube(x)
-  RETURN x * x * x
+TASK sub(a, b)
+  RETURN a - b
 
-TASK Power(base, exp)
-  RETURN POW(base, exp)
+TASK mul(a, b)
+  RETURN a * b
 
-TASK Sqrt(x)
-  IF x < 0
+TASK div(a, b)
+  IF b == 0
+    RETURN 0
+  RETURN a / b
+
+TASK idiv(a, b)
+  IF b == 0
+    RETURN 0
+  RETURN FLOOR(a / b)
+
+TASK mod(a, b)
+  IF b == 0
+    RETURN 0
+  RETURN MOD(a, b)
+
+TASK pow(a, b)
+  RETURN POW(a, b)
+
+TASK neg(a)
+  RETURN -a
+
+TASK abs(a)
+  IF a < 0
+    RETURN -a
+  RETURN a
+
+TASK sign(a)
+  IF a > 0
+    RETURN 1
+  IF a < 0
     RETURN -1
-  RETURN SQRT(x)
+  RETURN 0
 
-// Geometry
-TASK CircleArea(r)
-  RETURN PI * r * r
+TASK min(a, b)
+  IF a < b
+    RETURN a
+  RETURN b
 
-TASK CircleCircumference(r)
-  RETURN TAU * r
+TASK max(a, b)
+  IF a > b
+    RETURN a
+  RETURN b
 
-TASK RectangleArea(w, h)
-  RETURN w * h
-
-TASK TriangleArea(base, height)
-  RETURN (base * height) / 2
-
-TASK SphereVolume(r)
-  RETURN (4 / 3) * PI * r * r * r
-
-TASK CylinderVolume(r, h)
-  RETURN PI * r * r * h
-
-// Distance
-TASK Distance2D(x1, y1, x2, y2)
-  VAR dx = x2 - x1
-  VAR dy = y2 - y1
-  RETURN SQRT(dx * dx + dy * dy)
-
-TASK Distance3D(x1, y1, z1, x2, y2, z2)
-  VAR dx = x2 - x1
-  VAR dy = y2 - y1
-  VAR dz = z2 - z1
-  RETURN SQRT(dx * dx + dy * dy + dz * dz)
-
-// Interpolation
-TASK Lerp(a, b, t)
-  RETURN a + (b - a) * t
-
-TASK Clamp(value, minv, maxv)
+TASK clamp(value, minv, maxv)
   IF value < minv
     RETURN minv
   IF value > maxv
     RETURN maxv
   RETURN value
 
-// Angle conversion
-TASK DegToRad(deg)
+// ============================================
+// BASIC COMPARISON (lowercase)
+// ============================================
+TASK equal(a, b)
+  RETURN a == b
+
+TASK notEqual(a, b)
+  RETURN a != b
+
+TASK less(a, b)
+  RETURN a < b
+
+TASK greater(a, b)
+  RETURN a > b
+
+TASK lessEq(a, b)
+  RETURN a <= b
+
+TASK greaterEq(a, b)
+  RETURN a >= b
+
+// ============================================
+// BASIC LOGIC (lowercase)
+// ============================================
+TASK and_(a, b)
+  RETURN a AND b
+
+TASK or_(a, b)
+  RETURN a OR b
+
+TASK not_(a)
+  RETURN NOT a
+
+TASK xor_(a, b)
+  RETURN (a AND NOT b) OR (NOT a AND b)
+
+// ============================================
+// ROUNDING (lowercase + alias PascalCase)
+// ============================================
+TASK floor(x)
+  RETURN FLOOR(x)
+
+TASK ceil(x)
+  RETURN CEIL(x)
+
+TASK round(x, decimals = 0)
+  RETURN ROUND(x, decimals)
+
+TASK trunc(x)
+  RETURN CINT(x)
+
+TASK frac(x)
+  RETURN x - FLOOR(x)
+
+// Aliases (PascalCase, backward compat)
+TASK Floor(x)
+  RETURN floor(x)
+
+TASK Ceil(x)
+  RETURN ceil(x)
+
+TASK Round(x, decimals = 0)
+  RETURN round(x, decimals)
+
+TASK Trunc(x)
+  RETURN trunc(x)
+
+TASK Frac(x)
+  RETURN frac(x)
+
+// ============================================
+// CONVERSION (lowercase)
+// ============================================
+TASK toInt(x)
+  RETURN CINT(x)
+
+TASK toFloat(x)
+  RETURN NUM(x)
+
+TASK toBool(x)
+  RETURN BOOL(x)
+
+TASK toStr(x)
+  RETURN STR(x)
+
+// ============================================
+// BITWISE (lowercase)
+// ============================================
+TASK band(a, b)
+  RETURN BIT_AND(a, b)
+
+TASK bor(a, b)
+  RETURN BIT_OR(a, b)
+
+TASK bxor(a, b)
+  RETURN BIT_XOR(a, b)
+
+TASK bnot(a)
+  RETURN BIT_NOT(a)
+
+TASK shl(a, n)
+  RETURN SHL(a, n)
+
+TASK shr(a, n)
+  RETURN SHR(a, n)
+
+// ============================================
+// POWER & ROOT (lowercase + alias PascalCase)
+// ============================================
+TASK sqrt(x)
+  IF x < 0
+    RETURN -1
+  RETURN SQRT(x)
+
+TASK cbrt(x)
+  IF x < 0
+    RETURN -POW(-x, 1 / 3)
+  RETURN POW(x, 1 / 3)
+
+TASK hypot(a, b)
+  RETURN SQRT(a * a + b * b)
+
+TASK hypot3(a, b, c)
+  RETURN SQRT(a * a + b * b + c * c)
+
+TASK exp(x)
+  RETURN EXP(x)
+
+TASK ln(x)
+  IF x <= 0
+    RETURN -1
+  RETURN LN(x)
+
+TASK log10(x)
+  IF x <= 0
+    RETURN -1
+  RETURN LOG(x, 10)
+
+TASK log2(x)
+  IF x <= 0
+    RETURN -1
+  RETURN LOG(x, 2)
+
+TASK log(x, base = 10)
+  IF x <= 0 OR base <= 0 OR base == 1
+    RETURN -1
+  RETURN LOG(x, base)
+
+// Aliases
+TASK Sqrt(x)
+  RETURN sqrt(x)
+
+TASK Cbrt(x)
+  RETURN cbrt(x)
+
+TASK Hypot(a, b)
+  RETURN hypot(a, b)
+
+TASK Hypot3(a, b, c)
+  RETURN hypot3(a, b, c)
+
+TASK Exp(x)
+  RETURN exp(x)
+
+TASK Ln(x)
+  RETURN ln(x)
+
+TASK Log10(x)
+  RETURN log10(x)
+
+TASK Log2(x)
+  RETURN log2(x)
+
+TASK Log(x, base)
+  RETURN log(x, base)
+
+// ============================================
+// TRIGONOMETRY (lowercase + alias PascalCase)
+// ============================================
+TASK sin(x)
+  RETURN SIN(x)
+
+TASK cos(x)
+  RETURN COS(x)
+
+TASK tan(x)
+  RETURN TAN(x)
+
+TASK asin(x)
+  RETURN ASIN(x)
+
+TASK acos(x)
+  RETURN ACOS(x)
+
+TASK atan(x)
+  RETURN ATAN2(x, 1)
+
+TASK atan2(y, x)
+  RETURN ATAN2(y, x)
+
+// Aliases
+TASK Sin(x)
+  RETURN sin(x)
+
+TASK Cos(x)
+  RETURN cos(x)
+
+TASK Tan(x)
+  RETURN tan(x)
+
+TASK Asin(x)
+  RETURN asin(x)
+
+TASK Acos(x)
+  RETURN acos(x)
+
+TASK Atan(x)
+  RETURN atan(x)
+
+TASK Atan2(y, x)
+  RETURN atan2(y, x)
+
+// ============================================
+// ANGLE CONVERSION (lowercase + alias)
+// ============================================
+TASK degToRad(deg)
   RETURN deg * PI / 180
 
-TASK RadToDeg(rad)
+TASK radToDeg(rad)
   RETURN rad * 180 / PI
 
-// Check number properties
-TASK IsEven(n)
+TASK normalizeAngle(rad)
+  VAR result = mod(rad, TAU)
+  IF result < 0
+    RETURN result + TAU
+  RETURN result
+
+// Aliases
+TASK DegToRad(deg)
+  RETURN degToRad(deg)
+
+TASK RadToDeg(rad)
+  RETURN radToDeg(rad)
+
+TASK NormalizeAngle(rad)
+  RETURN normalizeAngle(rad)
+
+// ============================================
+// ABS / SIGN (alias PascalCase)
+// ============================================
+TASK Abs(x)
+  RETURN abs(x)
+
+TASK Sign(x)
+  RETURN sign(x)
+
+// ============================================
+// CLAMP (alias PascalCase)
+// ============================================
+TASK Clamp(value, minv, maxv)
+  RETURN clamp(value, minv, maxv)
+
+TASK Clamp01(value)
+  RETURN clamp(value, 0, 1)
+
+TASK InRange(value, minv, maxv)
+  RETURN value >= minv AND value <= maxv
+
+TASK Wrap(value, minv, maxv)
+  VAR range_size = maxv - minv
+  IF range_size == 0
+    RETURN minv
+  VAR result = value - FLOOR((value - minv) / range_size) * range_size
+  RETURN result
+
+// ============================================
+// INTERPOLATION (lowercase + alias)
+// ============================================
+TASK lerp(a, b, t)
+  RETURN a + (b - a) * t
+
+TASK lerpClamped(a, b, t)
+  RETURN lerp(a, b, clamp(t, 0, 1))
+
+TASK inverseLerp(a, b, value)
+  IF a == b
+    RETURN 0
+  RETURN (value - a) / (b - a)
+
+TASK map(value, in_min, in_max, out_min, out_max)
+  VAR normalized = (value - in_min) / (in_max - in_min)
+  RETURN out_min + normalized * (out_max - out_min)
+
+TASK smoothstep(edge0, edge1, x)
+  VAR t = clamp((x - edge0) / (edge1 - edge0), 0, 1)
+  RETURN t * t * (3 - 2 * t)
+
+// Aliases
+TASK Lerp(a, b, t)
+  RETURN lerp(a, b, t)
+
+TASK LerpClamped(a, b, t)
+  RETURN lerpClamped(a, b, t)
+
+TASK InverseLerp(a, b, value)
+  RETURN inverseLerp(a, b, value)
+
+TASK Map(value, in_min, in_max, out_min, out_max)
+  RETURN map(value, in_min, in_max, out_min, out_max)
+
+TASK Smoothstep(edge0, edge1, x)
+  RETURN smoothstep(edge0, edge1, x)
+
+// ============================================
+// NUMBER PROPERTIES (lowercase + alias)
+// ============================================
+TASK isEven(n)
   RETURN MOD(n, 2) == 0
 
-TASK IsOdd(n)
+TASK isOdd(n)
   RETURN MOD(n, 2) != 0
 
-TASK IsPrime(n)
+TASK isPositive(n)
+  RETURN n > 0
+
+TASK isNegative(n)
+  RETURN n < 0
+
+TASK isZero(n)
+  RETURN n == 0
+
+TASK isPrime(n)
   IF n < 2
     RETURN FALSE
-  VAR i = 2
+  IF n == 2
+    RETURN TRUE
+  IF MOD(n, 2) == 0
+    RETURN FALSE
+  VAR i = 3
   WHILE i * i <= n DO
     IF MOD(n, i) == 0
       RETURN FALSE
-    i = i + 1
+    i = i + 2
   RETURN TRUE
 
-// Factorial
-TASK Factorial(n)
+TASK isPerfectSquare(n)
+  IF n < 0
+    RETURN FALSE
+  VAR r = FLOOR(SQRT(n))
+  RETURN r * r == n
+
+// Aliases
+TASK IsEven(n)
+  RETURN isEven(n)
+
+TASK IsOdd(n)
+  RETURN isOdd(n)
+
+TASK IsPositive(n)
+  RETURN isPositive(n)
+
+TASK IsNegative(n)
+  RETURN isNegative(n)
+
+TASK IsZero(n)
+  RETURN isZero(n)
+
+TASK IsPrime(n)
+  RETURN isPrime(n)
+
+TASK IsPerfectSquare(n)
+  RETURN isPerfectSquare(n)
+
+// ============================================
+// FACTORIAL & FIBONACCI (lowercase + alias)
+// ============================================
+TASK factorial(n)
   IF n < 0
     RETURN -1
   IF n == 0 OR n == 1
@@ -101,8 +471,7 @@ TASK Factorial(n)
     result = result * (i + 1)
   RETURN result
 
-// Fibonacci
-TASK Fibonacci(n)
+TASK fibonacci(n)
   IF n < 0
     RETURN -1
   IF n <= 1
@@ -115,14 +484,343 @@ TASK Fibonacci(n)
     b = temp
   RETURN b
 
-// GCD (Greatest Common Divisor)
-TASK GCD(a, b)
+TASK Factorial(n)
+  RETURN factorial(n)
+
+TASK Fibonacci(n)
+  RETURN fibonacci(n)
+
+// ============================================
+// GCD & LCM (lowercase + alias)
+// ============================================
+TASK gcd(a, b)
+  a = abs(a)
+  b = abs(b)
   WHILE b != 0 DO
     VAR temp = b
     b = MOD(a, b)
     a = temp
   RETURN a
 
-// LCM (Least Common Multiple)
+TASK lcm(a, b)
+  IF a == 0 OR b == 0
+    RETURN 0
+  RETURN idiv(abs(a * b), gcd(a, b))
+
+TASK GCD(a, b)
+  RETURN gcd(a, b)
+
 TASK LCM(a, b)
-  RETURN (a * b) / GCD(a, b)
+  RETURN lcm(a, b)
+
+// ============================================
+// GEOMETRY 2D (PascalCase, advanced)
+// ============================================
+TASK CircleArea(r)
+  RETURN PI * r * r
+
+TASK CircleCircumference(r)
+  RETURN TAU * r
+
+TASK RectangleArea(w, h)
+  RETURN w * h
+
+TASK RectanglePerimeter(w, h)
+  RETURN 2 * (w + h)
+
+TASK TriangleArea(base, height)
+  RETURN (base * height) / 2
+
+TASK TriangleAreaHeron(a, b, c)
+  VAR s = (a + b + c) / 2
+  RETURN SQRT(s * (s - a) * (s - b) * (s - c))
+
+TASK TrapezoidArea(a, b, height)
+  RETURN ((a + b) / 2) * height
+
+TASK ParallelogramArea(base, height)
+  RETURN base * height
+
+TASK RhombusArea(d1, d2)
+  RETURN (d1 * d2) / 2
+
+// ============================================
+// GEOMETRY 3D (PascalCase, advanced)
+// ============================================
+TASK SphereVolume(r)
+  RETURN (4 / 3) * PI * r * r * r
+
+TASK SphereSurfaceArea(r)
+  RETURN 4 * PI * r * r
+
+TASK CubeVolume(s)
+  RETURN s * s * s
+
+TASK CubeSurfaceArea(s)
+  RETURN 6 * s * s
+
+TASK CylinderVolume(r, h)
+  RETURN PI * r * r * h
+
+TASK CylinderSurfaceArea(r, h)
+  RETURN TAU * r * (r + h)
+
+TASK ConeVolume(r, h)
+  RETURN (PI * r * r * h) / 3
+
+TASK ConeSurfaceArea(r, h)
+  VAR slant = SQRT(r * r + h * h)
+  RETURN PI * r * (r + slant)
+
+TASK BoxVolume(w, h, d)
+  RETURN w * h * d
+
+TASK BoxSurfaceArea(w, h, d)
+  RETURN 2 * (w * h + h * d + w * d)
+
+// ============================================
+// DISTANCE (lowercase + alias PascalCase)
+// ============================================
+TASK distance2D(x1, y1, x2, y2)
+  VAR dx = x2 - x1
+  VAR dy = y2 - y1
+  RETURN SQRT(dx * dx + dy * dy)
+
+TASK distance3D(x1, y1, z1, x2, y2, z2)
+  VAR dx = x2 - x1
+  VAR dy = y2 - y1
+  VAR dz = z2 - z1
+  RETURN SQRT(dx * dx + dy * dy + dz * dz)
+
+TASK distanceSquared2D(x1, y1, x2, y2)
+  VAR dx = x2 - x1
+  VAR dy = y2 - y1
+  RETURN dx * dx + dy * dy
+
+TASK manhattanDistance2D(x1, y1, x2, y2)
+  RETURN abs(x2 - x1) + abs(y2 - y1)
+
+TASK chebyshevDistance2D(x1, y1, x2, y2)
+  VAR dx = abs(x2 - x1)
+  VAR dy = abs(y2 - y1)
+  IF dx > dy
+    RETURN dx
+  RETURN dy
+
+TASK midpoint2D(x1, y1, x2, y2)
+  RETURN [(x1 + x2) / 2, (y1 + y2) / 2]
+
+TASK Distance2D(x1, y1, x2, y2)
+  RETURN distance2D(x1, y1, x2, y2)
+
+TASK Distance3D(x1, y1, z1, x2, y2, z2)
+  RETURN distance3D(x1, y1, z1, x2, y2, z2)
+
+TASK DistanceSquared2D(x1, y1, x2, y2)
+  RETURN distanceSquared2D(x1, y1, x2, y2)
+
+TASK ManhattanDistance2D(x1, y1, x2, y2)
+  RETURN manhattanDistance2D(x1, y1, x2, y2)
+
+TASK ChebyshevDistance2D(x1, y1, x2, y2)
+  RETURN chebyshevDistance2D(x1, y1, x2, y2)
+
+TASK Midpoint2D(x1, y1, x2, y2)
+  RETURN midpoint2D(x1, y1, x2, y2)
+
+// ============================================
+// SEQUENCES (lowercase + alias)
+// ============================================
+TASK sumToN(n)
+  IF n < 0
+    RETURN 0
+  RETURN (n * (n + 1)) / 2
+
+TASK sumOfSquares(n)
+  IF n < 0
+    RETURN 0
+  RETURN (n * (n + 1) * (2 * n + 1)) / 6
+
+TASK sumOfCubes(n)
+  IF n < 0
+    RETURN 0
+  RETURN pow((n * (n + 1)) / 2, 2)
+
+TASK arithmeticSequence(a, d, n)
+  RETURN a + (n - 1) * d
+
+TASK arithmeticSum(a, d, n)
+  RETURN (n / 2) * (2 * a + (n - 1) * d)
+
+TASK geometricSequence(a, r, n)
+  RETURN a * POW(r, n - 1)
+
+TASK geometricSum(a, r, n)
+  IF r == 1
+    RETURN a * n
+  RETURN a * (1 - POW(r, n)) / (1 - r)
+
+TASK SumToN(n)
+  RETURN sumToN(n)
+
+TASK SumOfSquares(n)
+  RETURN sumOfSquares(n)
+
+TASK SumOfCubes(n)
+  RETURN sumOfCubes(n)
+
+TASK ArithmeticSequence(a, d, n)
+  RETURN arithmeticSequence(a, d, n)
+
+TASK ArithmeticSum(a, d, n)
+  RETURN arithmeticSum(a, d, n)
+
+TASK GeometricSequence(a, r, n)
+  RETURN geometricSequence(a, r, n)
+
+TASK GeometricSum(a, r, n)
+  RETURN geometricSum(a, r, n)
+
+// ============================================
+// STATISTICS (lowercase + alias)
+// ============================================
+TASK mean(lst)
+  IF LEN(lst) == 0
+    RETURN 0
+  VAR total = 0
+  FOR x IN lst
+    total = total + x
+  RETURN total / LEN(lst)
+
+TASK median(lst)
+  VAR n = LEN(lst)
+  IF n == 0
+    RETURN 0
+  VAR sorted = []
+  FOR x IN lst
+    APPEND(sorted, x)
+  VAR i = 0
+  WHILE i < n - 1 DO
+    VAR j = i + 1
+    WHILE j < n DO
+      IF sorted[j] < sorted[i]
+        VAR temp = sorted[i]
+        sorted[i] = sorted[j]
+        sorted[j] = temp
+      j = j + 1
+    i = i + 1
+  VAR mid = FLOOR(n / 2)
+  IF MOD(n, 2) == 1
+    RETURN sorted[mid]
+  RETURN (sorted[mid - 1] + sorted[mid]) / 2
+
+TASK mode(lst)
+  IF LEN(lst) == 0
+    RETURN 0
+  VAR counts = {}
+  FOR x IN lst
+    VAR key = STR(x)
+    IF HAS_KEY(counts, key)
+      counts[key] = counts[key] + 1
+    ELSE
+      counts[key] = 1
+  VAR best_key = ""
+  VAR best_count = 0
+  FOR key IN KEYS(counts)
+    IF counts[key] > best_count
+      best_count = counts[key]
+      best_key = key
+  RETURN CINT(best_key)
+
+TASK range(lst)
+  IF LEN(lst) == 0
+    RETURN 0
+  VAR minv = lst[0]
+  VAR maxv = lst[0]
+  FOR x IN lst
+    IF x < minv
+      minv = x
+    IF x > maxv
+      maxv = x
+  RETURN maxv - minv
+
+TASK variance(lst)
+  VAR n = LEN(lst)
+  IF n == 0
+    RETURN 0
+  VAR m = mean(lst)
+  VAR total = 0
+  FOR x IN lst
+    VAR diff = x - m
+    total = total + diff * diff
+  RETURN total / n
+
+TASK stdDev(lst)
+  RETURN SQRT(variance(lst))
+
+TASK sum(lst)
+  VAR total = 0
+  FOR x IN lst
+    total = total + x
+  RETURN total
+
+TASK product(lst)
+  IF LEN(lst) == 0
+    RETURN 1
+  VAR result = 1
+  FOR x IN lst
+    result = result * x
+  RETURN result
+
+TASK Mean(lst)
+  RETURN mean(lst)
+
+TASK Median(lst)
+  RETURN median(lst)
+
+TASK Mode(lst)
+  RETURN mode(lst)
+
+TASK Range(lst)
+  RETURN range(lst)
+
+TASK Variance(lst)
+  RETURN variance(lst)
+
+TASK StdDev(lst)
+  RETURN stdDev(lst)
+
+TASK Sum(lst)
+  RETURN sum(lst)
+
+TASK Product(lst)
+  RETURN product(lst)
+
+// ============================================
+// RANDOM HELPERS (lowercase + alias)
+// ============================================
+TASK randInt(minv, maxv)
+  RETURN RANDOM(minv, maxv)
+
+TASK randFloat(minv, maxv)
+  RETURN RAND_FLOAT(minv, maxv)
+
+TASK randBool()
+  RETURN RANDOM(0, 1) == 1
+
+TASK randSign()
+  IF RANDOM(0, 1) == 1
+    RETURN 1
+  RETURN -1
+
+TASK RandomInt(minv, maxv)
+  RETURN randInt(minv, maxv)
+
+TASK RandomFloat(minv, maxv)
+  RETURN randFloat(minv, maxv)
+
+TASK RandomBool()
+  RETURN randBool()
+
+TASK RandomSign()
+  RETURN randSign()

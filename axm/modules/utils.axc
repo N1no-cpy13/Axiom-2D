@@ -2,11 +2,10 @@
 // Usage: IMPORT "axm/modules/utils.axc"
 
 // info //
-VAR __VERSION__ = "1.0"
+VAR __VERSION__ = "1.0.1"
 VAR __AUTHOR__ = "AXIOM TEAM"
 
 // clamp value between min and max //
-TASK Clamp(value, minv, maxv)
 TASK Clamp(value, minv, maxv)
   IF value < minv 
     RETURN minv 
