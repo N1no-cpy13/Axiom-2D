@@ -36,6 +36,59 @@ DIRECTIONS = {
 }
 TIME_UNITS = {"MS", "SEC", "MINUTE"}
 
+def unescape_string(text):
+    """Process common escape sequences in a string.
+    Supports: \\n, \\t, \\r, \\\\, \\", \\', \\xHH (hex), \\uHHHH (unicode)
+    """
+    result = []
+    i = 0
+    n = len(text)
+    while i < n:
+        ch = text[i]
+        if ch == '\\' and i + 1 < n:
+            nxt = text[i + 1]
+            if nxt == 'n':
+                result.append('\n')
+                i += 2
+            elif nxt == 't':
+                result.append('\t')
+                i += 2
+            elif nxt == 'r':
+                result.append('\r')
+                i += 2
+            elif nxt == '\\':
+                result.append('\\')
+                i += 2
+            elif nxt == '"':
+                result.append('"')
+                i += 2
+            elif nxt == "'":
+                result.append("'")
+                i += 2
+            elif nxt == 'x' and i + 3 < n:
+                try:
+                    code = int(text[i+2:i+4], 16)
+                    result.append(chr(code))
+                    i += 4
+                except ValueError:
+                    result.append(ch)
+                    i += 1
+            elif nxt == 'u' and i + 5 < n:
+                try:
+                    code = int(text[i+2:i+6], 16)
+                    result.append(chr(code))
+                    i += 6
+                except ValueError:
+                    result.append(ch)
+                    i += 1
+            else:
+                result.append(ch)
+                i += 1
+        else:
+            result.append(ch)
+            i += 1
+    return ''.join(result)
+
 class Token:
     def __init__(self, type_, value=None, line=0):
         self.type = type_
@@ -146,7 +199,8 @@ def lex(code: str):
                     pos += 1
                 if pos >= len(line):
                     raise LexerError(f"Unterminated string (line {line_no})")
-                tokens.append(Token("STRING", line[start:pos], line_no))
+                raw = line[start:pos]
+                tokens.append(Token("STRING", unescape_string(raw), line_no))
                 pos += 1
                 continue
 

@@ -82,6 +82,7 @@ def run():
         runtime.tick(dt)
         time.sleep(world_tick)
     
+    
     # Flush final world state/events after runtime finishes
     world.tick(0.0)
     

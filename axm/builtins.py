@@ -44,7 +44,7 @@ class Builtins:
     # OUTPUT
     # =========================
     def SAY(self, text):
-        print(f"[AXIOM] {self._unescape(str(text))}")
+        print(f"[AXIOM] {str(text)}")
 
     # SAYF
     def SAYF(self, text):
@@ -105,6 +105,108 @@ class Builtins:
         # Pakai Entity.heal() — sudah clamp ke max_health
         return entity.heal(amount)
    
+       # =========================
+    # ENTITY RUNTIME API
+    # =========================
+
+    def SPAWN(self, name, role, health, x, y, z=0):
+        if not isinstance(name, str) or not name:
+            raise RuntimeError(f"SPAWN: name must be non-empty STR, got {type(name).__name__}")
+        if not isinstance(role, str) or not role:
+            raise RuntimeError(f"SPAWN: role must be non-empty STR, got {type(role).__name__}")
+        if not isinstance(health, (int, float)) or isinstance(health, bool):
+            raise RuntimeError(f"SPAWN: health must be numeric, got {type(health).__name__}")
+        if not isinstance(x, (int, float)) or isinstance(x, bool):
+            raise RuntimeError(f"SPAWN: x must be numeric, got {type(x).__name__}")
+        if not isinstance(y, (int, float)) or isinstance(y, bool):
+            raise RuntimeError(f"SPAWN: y must be numeric, got {type(y).__name__}")
+        if not isinstance(z, (int, float)) or isinstance(z, bool):
+            raise RuntimeError(f"SPAWN: z must be numeric, got {type(z).__name__}")
+        if health <= 0:
+            raise RuntimeError(f"SPAWN: health must be > 0, got {health}")
+
+        entity = self.world.add_entity(name, role, health, x, y, z)
+        return entity
+
+    def DESPAWN(self, entity):
+        from engine.Entity import Entity
+        if not isinstance(entity, Entity):
+            raise RuntimeError(f"DESPAWN: target must be Entity, got {type(entity).__name__}")
+        self.world.remove_entity(entity.id)
+        return True
+
+    def GET_ENTITY(self, name):
+        if not isinstance(name, str):
+            raise RuntimeError(f"GET_ENTITY: name must be STR, got {type(name).__name__}")
+        return self.world.get_entity_by_name(name) 
+
+    def ENTITIES(self):
+        return list(self.world.get_entities())
+
+    def ENTITIES_BY_ROLE(self, role):
+        if not isinstance(role, str):
+            raise RuntimeError(f"ENTITIES_BY_ROLE: role must be STR, got {type(role).__name__}")
+        return list(self.world.get_entities_by_role(role))
+
+    def ENTITIES_IN_RADIUS(self, x, y, r):
+        if not isinstance(x, (int, float)) or isinstance(x, bool):
+            raise RuntimeError(f"ENTITIES_IN_RADIUS: x must be numeric")
+        if not isinstance(y, (int, float)) or isinstance(y, bool):
+            raise RuntimeError(f"ENTITIES_IN_RADIUS: y must be numeric")
+        if not isinstance(r, (int, float)) or isinstance(r, bool) or r < 0:
+            raise RuntimeError(f"ENTITIES_IN_RADIUS: r must be numeric >= 0")
+        return list(self.world.get_entities_in_radius(x, y, r))
+
+    def NEAREST_ENTITY(self, x, y):
+        if not isinstance(x, (int, float)) or isinstance(x, bool):
+            raise RuntimeError(f"NEAREST_ENTITY: x must be numeric")
+        if not isinstance(y, (int, float)) or isinstance(y, bool):
+            raise RuntimeError(f"NEAREST_ENTITY: y must be numeric")
+        return self.world.get_nearest_entity(x, y)  # None → NULL
+
+    def COUNT_ROLE(self, role):
+        if not isinstance(role, str):
+            raise RuntimeError(f"COUNT_ROLE: role must be STR, got {type(role).__name__}")
+        return self.world.count_by_role(role)
+
+    def WORLD_SIZE(self):
+        return self.world.size()
+
+    # =========================
+    # INPUT & JSON
+    # =========================
+
+    def INPUT(self, prompt=None):
+        if prompt is not None:
+            if not isinstance(prompt, str):
+                raise RuntimeError(f"INPUT: prompt must be STR, got {type(prompt).__name__}")
+            try:
+                return input(prompt)
+            except EOFError:
+                return ""
+        try:
+            return input()
+        except EOFError:
+            return ""
+
+    def JSON_PARSE(self, text):
+        import json
+        if not isinstance(text, str):
+            raise RuntimeError(f"JSON_PARSE: text must be STR, got {type(text).__name__}")
+        try:
+            return json.loads(text)
+        except json.JSONDecodeError as e:
+            raise RuntimeError(f"JSON_PARSE: invalid JSON at line {e.lineno} col {e.colno}: {e.msg}")
+
+    def JSON_STRINGIFY(self, value, indent=None):
+        import json
+        if indent is not None:
+            if not isinstance(indent, int) or isinstance(indent, bool) or indent < 0:
+                raise RuntimeError(f"JSON_STRINGIFY: indent must be INT >= 0")
+        try:
+            return json.dumps(value, indent=indent, ensure_ascii=False)
+        except (TypeError, ValueError) as e:
+            raise RuntimeError(f"JSON_STRINGIFY: cannot serialize: {e}")
    
    
     # SPECIALS FUNCTION 
@@ -152,60 +254,6 @@ class Builtins:
         
         self.runtime.events.on(event_name, callback)
         return True
-    
-    def _unescape(self, text):
-        """
-        Process common escape sequences in a string.
-        Supports: \\n, \\t, \\r, \\\\, \\", \\', \\xHH (hex), \\uHHHH (unicode)
-        """
-        result = []
-        i = 0
-        n = len(text)
-        while i < n:
-            ch = text[i]
-            if ch == '\\' and i + 1 < n:
-                nxt = text[i + 1]
-                if nxt == 'n':
-                    result.append('\n')
-                    i += 2
-                elif nxt == 't':
-                    result.append('\t')
-                    i += 2
-                elif nxt == 'r':
-                    result.append('\r')
-                    i += 2
-                elif nxt == '\\':
-                    result.append('\\')
-                    i += 2
-                elif nxt == '"':
-                    result.append('"')
-                    i += 2
-                elif nxt == "'":
-                    result.append("'")
-                    i += 2
-                elif nxt == 'x' and i + 3 < n:
-                    try:
-                        code = int(text[i+2:i+4], 16)
-                        result.append(chr(code))
-                        i += 4
-                    except ValueError:
-                        result.append(ch)
-                        i += 1
-                elif nxt == 'u' and i + 5 < n:
-                    try:
-                        code = int(text[i+2:i+6], 16)
-                        result.append(chr(code))
-                        i += 6
-                    except ValueError:
-                        result.append(ch)
-                        i += 1
-                else:
-                    result.append(ch)
-                    i += 1
-            else:
-                result.append(ch)
-                i += 1
-        return ''.join(result)
     
     # LISTS OPERATIONS 
     def LEN(self, obj):
