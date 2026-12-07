@@ -364,28 +364,42 @@ def lex(code: str):
                     tokens.append(Token("NUMBER", int(word, 16), line_no))
                     continue
 
-                dotseen = False 
+                dotseen = False
+                eseen = False
                 while pos < len(line):
                     ch2 = line[pos]
                     if ch2.isspace():
-                        break 
+                        break
                     if line.startswith("..", pos):
-                        break 
+                        break
                     if ch2 == ".":
-                        if dotseen:
-                            break 
-                        dotseen = True 
+                        if dotseen or eseen:
+                            break
+                        dotseen = True
                         pos += 1
                         continue
+                    # Scientific notation: 1e308, 1.5e-10, 2E+5
+                    if ch2 in ('e', 'E') and not eseen and (dotseen or pos > start):
+                        # peek next char
+                        nxt = line[pos + 1] if pos + 1 < len(line) else ''
+                        if nxt.isdigit():
+                            eseen = True
+                            pos += 1
+                            continue
+                        if nxt in ('+', '-') and pos + 2 < len(line) and line[pos + 2].isdigit():
+                            eseen = True
+                            pos += 2
+                            continue
+                        break
                     if ch2 in '()[]{},+-*/<>=!:':
-                        break 
+                        break
                     pos += 1
-               
+
                 word = line[start:pos]
                 if not word:
                     pos += 1
                     continue
-                if '.' in word:
+                if dotseen or eseen:
                     tokens.append(Token("NUMBER", float(word), line_no))
                 else:
                     tokens.append(Token("NUMBER", int(word), line_no))
