@@ -61,6 +61,16 @@ class Runtime:
         if hasattr(self.world, "set_event_emitter"):
             self.world.set_event_emitter(self.events.emit)
         self.dt = 0.0
+        
+        # Memory manager
+        from .memory import MemoryManager
+        max_alloc = 64 * 1024 * 1024
+        max_total = 256 * 1024 * 1024
+        if hasattr(world, "config"):
+            cfg = getattr(world, "config", {}) or {}
+            max_alloc = int(cfg.get("MAX_ALLOC_SIZE", max_alloc))
+            max_total = int(cfg.get("MAX_TOTAL_ALLOC", max_total))
+        self.memory = MemoryManager(max_alloc=max_alloc, max_total=max_total)
 
     # Basic tools
     def get_entity(self, name):
@@ -353,6 +363,11 @@ class Runtime:
     def load(self, ast):
         self.program = ast 
         self.pc = 0
+    
+    def shutdown(self):
+        """Cleanup resource runtime"""
+        if hasattr(self, "memory") and self.memory is not None:
+            self.memory.free_all()
 
     # =========================
     # EXPRESSION EVALUATOR

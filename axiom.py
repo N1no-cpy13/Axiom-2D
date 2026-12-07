@@ -29,6 +29,7 @@ def run():
     world = World(world_name)
     world.debug = debug 
     # Load bounds (Optional)
+    world.config = config 
     bounds = config.get("WORLD_BOUNDS")
     if bounds:
         world.bounds = bounds 
@@ -83,6 +84,10 @@ def run():
     
     # Flush final world state/events after runtime finishes
     world.tick(0.0)
+    
+    # Cleanup runtime resources 
+    if hasattr(runtime, "shutdown"):
+        runtime.shutdown()
 
 if __name__ == "__main__":
     import sys

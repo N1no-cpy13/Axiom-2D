@@ -564,3 +564,117 @@ class Builtins:
         masked = int(val) & 0xFFFFFFFF
         struct.pack_into("<I", buf, idx, masked)
         return masked
+    
+    # =========================
+    # MEMORY MANAGEMENT
+    # =========================
+
+    def _mem(self):
+        """Ambil memory manager dari runtime."""
+        mgr = getattr(self.runtime, "memory", None)
+        if mgr is None:
+            raise RuntimeError("Memory manager not initialized")
+        return mgr
+
+    def _mem_call(self, op, fn, *args):
+        """Wrapper: translate MemoryError_ → RuntimeError dengan prefix op."""
+        from .memory import MemoryError_
+        try:
+            return fn(*args)
+        except MemoryError_ as e:
+            raise RuntimeError(f"{op}: {e}") from e
+
+    def ALLOC(self, size):
+        return self._mem_call("ALLOC", self._mem().alloc, size)
+
+    def FREE(self, handle):
+        return self._mem_call("FREE", self._mem().free, handle)
+
+    def MEM_READ(self, handle, offset):
+        return self._mem_call("MEM_READ", self._mem().read_u8, handle, offset)
+
+    def MEM_WRITE(self, handle, offset, value):
+        return self._mem_call("MEM_WRITE", self._mem().write_u8, handle, offset, value)
+
+    def MEM_READ_U16(self, handle, offset):
+        return self._mem_call("MEM_READ_U16", self._mem().read_u16, handle, offset, "<")
+
+    def MEM_READ_U16_BE(self, handle, offset):
+        return self._mem_call("MEM_READ_U16_BE", self._mem().read_u16, handle, offset, ">")
+
+    def MEM_WRITE_U16(self, handle, offset, value):
+        return self._mem_call("MEM_WRITE_U16", self._mem().write_u16, handle, offset, value, "<")
+
+    def MEM_WRITE_U16_BE(self, handle, offset, value):
+        return self._mem_call("MEM_WRITE_U16_BE", self._mem().write_u16, handle, offset, value, ">")
+
+    def MEM_READ_U32(self, handle, offset):
+        return self._mem_call("MEM_READ_U32", self._mem().read_u32, handle, offset, "<")
+
+    def MEM_READ_U32_BE(self, handle, offset):
+        return self._mem_call("MEM_READ_U32_BE", self._mem().read_u32, handle, offset, ">")
+
+    def MEM_WRITE_U32(self, handle, offset, value):
+        return self._mem_call("MEM_WRITE_U32", self._mem().write_u32, handle, offset, value, "<")
+
+    def MEM_WRITE_U32_BE(self, handle, offset, value):
+        return self._mem_call("MEM_WRITE_U32_BE", self._mem().write_u32, handle, offset, value, ">")
+
+    def MEM_READ_I32(self, handle, offset):
+        return self._mem_call("MEM_READ_I32", self._mem().read_i32, handle, offset, "<")
+
+    def MEM_READ_I32_BE(self, handle, offset):
+        return self._mem_call("MEM_READ_I32_BE", self._mem().read_i32, handle, offset, ">")
+
+    def MEM_WRITE_I32(self, handle, offset, value):
+        return self._mem_call("MEM_WRITE_I32", self._mem().write_i32, handle, offset, value, "<")
+
+    def MEM_WRITE_I32_BE(self, handle, offset, value):
+        return self._mem_call("MEM_WRITE_I32_BE", self._mem().write_i32, handle, offset, value, ">")
+
+    def MEM_READ_F32(self, handle, offset):
+        return self._mem_call("MEM_READ_F32", self._mem().read_f32, handle, offset, "<")
+
+    def MEM_READ_F32_BE(self, handle, offset):
+        return self._mem_call("MEM_READ_F32_BE", self._mem().read_f32, handle, offset, ">")
+
+    def MEM_WRITE_F32(self, handle, offset, value):
+        return self._mem_call("MEM_WRITE_F32", self._mem().write_f32, handle, offset, value, "<")
+
+    def MEM_WRITE_F32_BE(self, handle, offset, value):
+        return self._mem_call("MEM_WRITE_F32_BE", self._mem().write_f32, handle, offset, value, ">")
+
+    def MEM_READ_STR(self, handle, offset, length):
+        return self._mem_call("MEM_READ_STR", self._mem().read_str, handle, offset, length)
+
+    def MEM_WRITE_STR(self, handle, offset, text):
+        return self._mem_call("MEM_WRITE_STR", self._mem().write_str, handle, offset, text)
+
+    def MEM_FILL(self, handle, offset, length, value):
+        return self._mem_call("MEM_FILL", self._mem().fill, handle, offset, length, value)
+
+    def MEM_ZERO(self, handle):
+        return self._mem_call("MEM_ZERO", self._mem().zero, handle)
+
+    def MEM_COPY(self, src, src_off, dst, dst_off, length):
+        return self._mem_call("MEM_COPY", self._mem().copy, src, src_off, dst, dst_off, length)
+
+    def MEM_SIZE(self, handle):
+        return self._mem_call("MEM_SIZE", self._mem().size, handle)
+
+    def MEM_ADDR(self, handle):
+        return self._mem_call("MEM_ADDR", self._mem().addr, handle)
+
+    def MEM_IS_FREED(self, handle):
+        return self._mem_call("MEM_IS_FREED", self._mem().is_freed, handle)
+
+    def MEM_DUMP(self, handle, offset, length):
+        dump = self._mem_call("MEM_DUMP", self._mem().dump, handle, offset, length)
+        print(dump)
+        return length
+
+    def MEM_STATS(self):
+        stats = self._mem().stats()
+        for k, v in stats.items():
+            print(f"  {k}: {v}")
+        return stats
