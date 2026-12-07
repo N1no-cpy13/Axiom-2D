@@ -649,7 +649,13 @@ class Builtins:
 
     def MEM_WRITE_STR(self, handle, offset, text):
         return self._mem_call("MEM_WRITE_STR", self._mem().write_str, handle, offset, text)
-
+    
+    def MEM_ALLOC_STR(self, text):
+        return self._mem_call("MEM_ALLOC_STR", self._mem().alloc_str, text)
+    
+    def MEM_READ_CSTR(self, handle, offset=0):
+        return self._mem_call("MEM_READ_CSTR", self._mem().read_cstr, handle, offset)
+    
     def MEM_FILL(self, handle, offset, length, value):
         return self._mem_call("MEM_FILL", self._mem().fill, handle, offset, length, value)
 

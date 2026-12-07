@@ -217,6 +217,38 @@ class MemoryManager:
             block.buffer[offset + i] = b
         block.buffer[offset + len(encoded)] = 0
         return len(encoded)
+    
+    # ---------- C-string helpers  ---------- 
+    def alloc_str(self, text):
+        """alloc + type str + null-terminate. Return handle."""
+        if not isinstance(text, str):
+            raise MemoryError_(f"text must be STR, got {type(text).__name__}")
+        encoded = text.encode("utf-8")
+        size = len(encoded) + 1 # + null terminator
+        handle = self.alloc(size)
+        block = self._blocks[handle]
+        for i, b in enumerate(encoded):
+            block.buffer[i] = b
+        block.buffer[len(encoded)] = 0
+        return handle
+    
+    def read_cstr(self, handle, offset=0):
+        """Read str from offset until first NUL or EOF bloc,k."""
+        block = self._get_alive(handle, "MEM_READ_CSTR")
+        if not isinstance(offset, int) or isinstance(offset, bool):
+            raise MemoryError_(f"offset must be INT, got {type(offset).__name__}")
+        if offset < 0:
+            raise MemoryError_(f"offset must be >= 0, got {offset}")
+        if offset >= block.size:
+            raise MemoryError_(
+                f"offset {offset} out of bounds (size={block.size})"
+            )
+        # scan until NUL or EOF 
+        end = offset 
+        while end < block.size and block.buffer[end] != 0:
+            end += 1
+        raw = bytes(block.buffer[offset:end])
+        return raw.decode("utf-8", errors="replace")
 
     # ---------- bulk ----------
     def fill(self, handle, offset, length, value):
