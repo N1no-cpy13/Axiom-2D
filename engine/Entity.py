@@ -10,9 +10,9 @@ class Entity:
         self.name = name
         self.role = role 
         self.health = int(health)
-        self.max_health = int(health)  # NEW
+        self.max_health = int(health)  
         
-        self.tags = []  # NEW
+        self.tags = []  
         
         # entity velocity 
         self.vx = 0 
@@ -53,7 +53,7 @@ class Entity:
     def IsAlive(self):
         return self.health > 0     
     
-    # tick update 
+        # tick update 
     def update(self, world):
         if self.IsDead:
             return 
@@ -68,10 +68,18 @@ class Entity:
                     print(f"[TICK] {self.name} moved to ({self.x},{self.y},{self.z})")
             else:
                 if getattr(world, 'debug', False):
-                    print(f"[TICK] {self.name} collision with {blocker.name if blocker else '?'}")
+                    # blocker bisa Entity, BOUNDS_BLOCKER sentinel, atau None
+                    if blocker is None:
+                        blocker_desc = "?"
+                    elif hasattr(blocker, "name"):
+                        blocker_desc = blocker.name
+                    else:
+                        blocker_desc = repr(blocker)
+                    print(f"[TICK] {self.name} collision with {blocker_desc}")
             
-            # reset velocity (always)
-            self.vx = self.vy = self.vz = 0
+            # Reset velocity (default: stop at collision).
+            if success or not getattr(world, "keep_velocity_on_block", False):
+                self.vx = self.vy = self.vz = 0
     
     # actions
     def _move_by(self, dx, dy, dz=0):

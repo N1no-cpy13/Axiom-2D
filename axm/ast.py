@@ -102,21 +102,6 @@ class DictAssignment(Node):
         self.value = value # Expr (value)
     def __repr__(self):
         return f"DictAssignment({self.target}[{self.key}] = {self.value})"
-
-class ListLiteral(Node):
-    def __init__(self, elements):
-        self.elements = elements
-
-    def __repr__(self):
-        return f"List({self.elements})"
-
-class IndexAccess(Node):
-    def __init__(self, target, index):
-        self.target = target
-        self.index = index
-
-    def __repr__(self):
-        return f"Index({self.target}[{self.index}])"
         
 class Parameter(Node):
     def __init__(self, name, param_type=None, default=None):

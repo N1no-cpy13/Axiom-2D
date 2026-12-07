@@ -2,7 +2,13 @@
 
 from .Entity import Entity
 
-
+class _BoundsBlocker:
+    __slots__ = ()
+    def __repr__(self):
+        return "<bounds>"
+    def __bool__(self):
+        return False
+        
 class World:
     def __init__(self, name="UnnamedWorld"):
         self.world_name = name
@@ -10,6 +16,9 @@ class World:
         self.entity_names = {}
         self.bounds = None
         self.debug = False
+        self._event_emitter = None
+        
+        self.keep_velocity_on_block = False
         self._event_emitter = None
     
     def add_entity(self, name, role, health, x, y, z=0):
@@ -163,7 +172,7 @@ class World:
             
             # Check bounds 
             if self.bounds is not None and not self._in_bounds(target):
-                blocker = None
+                blocker = BOUNDS_BLOCKER
                 break 
             
             # Check collision 

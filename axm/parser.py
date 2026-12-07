@@ -182,7 +182,7 @@ class Parser:
             if op == "-":
                 return BinaryOp(Number(0), "-", operand)
             if op == "~":
-                return BinaryOp(operand, "~", None)
+                return UnaryOp("~", operand)
             return operand
         return self.parse_power()
     
@@ -620,9 +620,18 @@ class Parser:
         if t.type == "AT":
             expr = self.parse_primary()
             
+            # Entity action: @player MOVE 1 UP, @player DAMAGE 10, @player HEAL 5
             if self.cur().type in ("MOVE", "DAMAGE", "HEAL"):
                 return self.parse_entity_action_from_expr(expr)
             
+            # Assignment: @player.x = 5, @player.health = 100
+            if self.cur().type == "ASSIGN":
+                self.eat("ASSIGN")
+                value = self.parse_expression()
+                self.skip_newlines()
+                return Assignment(expr, value)
+            
+            # Expression / pipe
             expr = self.parse_pipe_tail(expr)
             self.skip_newlines()
             return expr 
@@ -826,20 +835,29 @@ class Parser:
         # Parse parameters 
         if self.cur().type != "RPAREN":
             while self.cur().type != "RPAREN":
-                param_name = self.cur().value 
+                # parameter name MUST be IDENT
+                if self.cur().type != "IDENT":
+                    raise ParserError(
+                        f"Expected parameter name (IDENT), got {self.cur().type} "
+                        f"at line {self.cur().line}"
+                    )
+                param_name = self.cur().value
                 self.eat("IDENT")
                 
                 param_type = None 
                 default_value = None 
                 
-                # Parse type annotation (param: TYPE)
-                if self.cur().type == "DOT":
-                    self.eat("DOT")
+                # Parse type annotation (param: TYPE) — pakai COLON
+                if self.cur().type == "COLON":
+                    self.eat("COLON")
                     if self.cur().type in ("STR", "INT", "LIST", "BOOL", "NUM"):
                         param_type = self.cur().type
                         self.eat(param_type)
                     else:
-                        raise ParserError(f"Expected type, got {self.cur()}")
+                        raise ParserError(
+                            f"Expected type (STR/INT/LIST/BOOL/NUM) after ':', "
+                            f"got {self.cur().type} at line {self.cur().line}"
+                        )
                 
                 # Parse default value (= value)
                 if self.cur().type == "ASSIGN":
@@ -847,14 +865,16 @@ class Parser:
                     default_value = self.parse_expression()
                 
                 # Create Parameter object 
-                from axm.ast import Parameter
                 params.append(Parameter(param_name, param_type, default_value))
                 
                 # Check for comma 
                 if self.cur().type == "COMMA":
                     self.eat("COMMA")
                 elif self.cur().type != "RPAREN":
-                    raise ParserError(f"Expected ',' or ')' in function parameters, got {self.cur()}")
+                    raise ParserError(
+                        f"Expected ',' or ')' in function parameters, "
+                        f"got {self.cur().type} at line {self.cur().line}"
+                    )
                 
         self.eat("RPAREN")
         self.skip_newlines()
@@ -921,17 +941,10 @@ class Parser:
             
     def parse_say(self):
         self.eat("SAY")
-        if self.cur().type == "STRING":
-            # String literal 
-            text = self.cur().value 
-            self.eat("STRING")
-            self.skip_newlines()
-            return Say(String(text))
-        else:
-            # Expression (variable, attribute, dll)
-            expr = self.parse_expression()
-            self.skip_newlines()
-            return Say(expr)
+        # Selalu parse sebagai expression — biar SAY "a" + "b" jalan
+        expr = self.parse_expression()
+        self.skip_newlines()
+        return Say(expr)
 
     def parse_sayf(self):
         self.eat("SAYF")

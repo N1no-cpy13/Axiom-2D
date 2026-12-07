@@ -223,24 +223,40 @@ class Runtime:
     def get_type_name(self, val):
         if isinstance(val, str):
             return "STR"
-        elif isinstance(val, bool):
+        # BOOL harus dicek SEBELUM int (bool subclass int di Python)
+        if isinstance(val, bool):
             return "BOOL"
-        elif isinstance(val, int):
+        if isinstance(val, int):
             return "INT"
-        elif isinstance(val, float):
+        if isinstance(val, float):
             return "NUM"
-        elif isinstance(val, list):
+        if isinstance(val, list):
             return "LIST"
+        if isinstance(val, dict):
+            return "DICT"
+        if val is None:
+            return "NULL"
         return "UNKNOWN"
     
     def is_type_match(self, expected, actual):
         if expected == actual:
-            return True 
+            return True
+        # NUM menerima INT dan NUM
         if expected == "NUM" and actual in ("INT", "NUM"):
-            return True 
+            return True
+        # BOOL adalah subclass int di Python — jangan sampai INT nerima BOOL
         if expected == "INT" and actual == "INT":
             return True
-        return False 
+        # LIST
+        if expected == "LIST" and actual == "LIST":
+            return True
+        # STR
+        if expected == "STR" and actual == "STR":
+            return True
+        # BOOL
+        if expected == "BOOL" and actual == "BOOL":
+            return True
+        return False
     
     def push_scope(self, initial=None):
         self.scope_stack.append(initial or {})
@@ -361,12 +377,7 @@ class Runtime:
                 if isinstance(obj, Module):
                     class_def = obj.classes.get(expr.class_name.attr)
                 else:
-                    obj = self.eval(expr.class_name.obj)
-                    from .module_loader import Module
-                    if isinstance(obj, Module):
-                        class_def = obj.classes.get(expr.class_name.attr)
-                    else:
-                        class_def = None
+                    class_def = None
             if class_def is None:
                 raise AXMRuntimeError(f"Class '{expr.class_name}' not found")
             
@@ -551,25 +562,24 @@ class Runtime:
                 raise AXMRuntimeError(f"Unsupported operator: {op}")
         
         elif isinstance(expr, LogicalOp):
-            left = self.eval(expr.left)
-            
+            # NOT — unary, tidak short-circuit
             if expr.op == "NOT":
-                # convert to bool first 
-                left_bool = bool(left)
-                return not left_bool
-            
-            right = self.eval(expr.right)
-            
-            # Convert to bool 
-            left_bool = bool(left)
-            right_bool = bool(right)
-            
+                return not bool(self.eval(expr.left))
+
+            # AND / OR — short-circuit, jangan eval right kalau tidak perlu
+            left = self.eval(expr.left)
+
             if expr.op == "AND":
-                return left_bool and right_bool
-            elif expr.op == "OR":
-                return left_bool or right_bool
-            else:
-                raise AXMRuntimeError(f"Unknown logical operator: {expr.op}")
+                if not self.is_truthy(left):
+                    return False
+                return self.is_truthy(self.eval(expr.right))
+
+            if expr.op == "OR":
+                if self.is_truthy(left):
+                    return True
+                return self.is_truthy(self.eval(expr.right))
+
+            raise AXMRuntimeError(f"Unknown logical operator: {expr.op}")
         
         elif isinstance(expr, UnaryOp):
                 operand = self.eval(expr.operand)
@@ -768,8 +778,10 @@ class Runtime:
             result = self.execute_node(node)
             
             if isinstance(result, ReturnSignal):
-                self.running = False 
-                return 
+                raise AXMRuntimeError(
+                            "RETURN used outside of a function. "
+                            "RETURN is only allowed inside TASK/FUN."
+                        )
             
             if isinstance(result, BreakSignal):
                 self.pc += 1
@@ -859,14 +871,16 @@ class Runtime:
         elif isinstance(node, For):
             iterable = self.eval(node.times)
             
+            if isinstance(iterable, bool):
+                raise AXMRuntimeError("FOR loop requires int, list, or string, got BOOL")
             if isinstance(iterable, int):
                 # FOR i IN 5 - range 0..4 
                 items = range(iterable)
             elif isinstance(iterable, list):
-                # FOR item IN [1, 2, 3] - iterate list 
-                items = iterable
+                # FOR item IN [...] - snapshot biar aman kalau body mutate list
+                items = list(iterable)
             elif isinstance(iterable, str):
-                # FOR char IN "abc" - iterate string 
+                # FOR char IN "abc" - iterate string (immutable, aman)
                 items = iterable
             else:
                 raise AXMRuntimeError(f"FOR loop requires int, list, or string, got {type(iterable).__name__}")
@@ -883,7 +897,7 @@ class Runtime:
                     if isinstance(result, ContinueSignal):
                         continue 
                     if isinstance(result, ReturnSignal):
-                        return result 
+                        return result
             finally:
                 self.pop_scope()
 
@@ -947,8 +961,17 @@ class Runtime:
                 from engine.Entity import Entity 
                 if isinstance(obj, Entity):
                     if not hasattr(obj, attr_name):
-                        raise AXMRuntimeError(f"Entity '{obj.name}' has no attribute '{attr_name}'")
-                    setattr(obj, attr_name, value)
+                        raise AXMRuntimeError(
+                            f"Entity '{obj.name}' has no attribute '{attr_name}'"
+                        )
+                    try:
+                        setattr(obj, attr_name, value)
+                    except AttributeError as e:
+                        # Property read-only (mis. Entity.x, Entity.IsDead)
+                        raise AXMRuntimeError(
+                            f"Cannot assign to read-only attribute '{attr_name}' "
+                            f"on entity '{obj.name}': {e}"
+                        )
                     return value
                 
                 raise AXMRuntimeError(f"Cannot assign attribute to {type(obj).__name__}")
@@ -992,83 +1015,45 @@ class Runtime:
         
         # FunctionCall
         elif isinstance(node, FunctionCall):
-            # get func def
+            # 1) user-defined function
             funcdef = self.functions.get(node.name)
-            if not funcdef:
-                # Try funcptr stored in var/scope 
-                try:
-                    ptr_val = self.lookup(node.name)
-                except AXMRuntimeError:
-                    ptr_val = None 
-                if isinstance(ptr_val, FuncPtrValue):
-                    arg_vals = [self.eval(arg) for arg in node.args]
-                    return self._invoke_user_function(ptr_val.func_name, ptr_val.func_def, arg_vals)
-                    
-                # Try builtins 
-                builtinf = getattr(self.builtins, node.name, None)
-                if builtinf and callable(builtinf):
-                    arg_vals = [self.eval(arg) for arg in node.args]
-                    return builtinf(*arg_vals)
-                
-                                # Try SELF method
-                for scope in reversed(self.scope_stack):
-                    if "SELF" in scope:
-                        instance = scope["SELF"]
-                        method = self._find_method(instance.class_def, node.name)
-                        if method:
-                            args = [self.eval(arg) for arg in node.args]
-                            return self._call_method(instance, method, args)
-                        break
-                
-                # Suggestion for function 
-                all_names = self._get_all_variable_name()
-                suggestion = self._closest_match(node.name, all_names)
-                if suggestion:
-                    raise AXMRuntimeError(
-                        f"Function '{node.name}' not defined. Did you mean '{suggestion}'?"
-                    )
-                else:
-                    raise AXMRuntimeError(f"Function '{node.name}' not defined")
+            if isinstance(funcdef, FunctionDef):
+                args = [self.eval(arg) for arg in node.args]
+                return self._invoke_user_function(node.name, funcdef, args)
             
-            if not isinstance(funcdef, FunctionDef):
-                raise AXMRuntimeError(f"'{node.name}' is not a function")
+            # 2) function pointer stored in var/scope
+            try:
+                ptr_val = self.lookup(node.name)
+            except AXMRuntimeError:
+                ptr_val = None
+            if isinstance(ptr_val, FuncPtrValue):
+                args = [self.eval(arg) for arg in node.args]
+                return self._invoke_user_function(ptr_val.func_name, ptr_val.func_def, args)
             
-            # Evaluate args 
-            args = [self.eval(arg) for arg in node.args]
+            # 3) builtin
+            builtinf = getattr(self.builtins, node.name, None)
+            if builtinf and callable(builtinf):
+                args = [self.eval(arg) for arg in node.args]
+                return builtinf(*args)
             
-            # create new scope for function 
-            self.push_scope({})
-            # Get the scope we just pushed 
-            func_scope = self.current_scope()
+            # 4) SELF method
+            for scope in reversed(self.scope_stack):
+                if "SELF" in scope:
+                    instance = scope["SELF"]
+                    method = self._find_method(instance.class_def, node.name)
+                    if method:
+                        args = [self.eval(arg) for arg in node.args]
+                        return self._call_method(instance, method, args)
+                    break
             
-            # Bind params with args 
-            for i, param in enumerate(funcdef.params):
-                if i < len(args):
-                    arg_value = args[i]
-                    
-                    # Type checking 
-                    if param.param_type:
-                        expected_type = param.param_type
-                        actual_type = self.get_type_name(arg_value)
-                        if not self.is_type_match(expected_type, actual_type):
-                            self.pop_scope()
-                            raise AXMRuntimeError(
-                                f"Parameter '{param.name}' expects {expected_type}, got {actual_type}"
-                            )
-                    
-                    func_scope[param.name] = arg_value
-                
-                elif param.default is not None:
-                    # Use default value 
-                    defaultval = self.eval(param.default)
-                    func_scope[param.name] = defaultval
-                else:
-                    self.pop_scope()
-                    raise AXMRuntimeError(
-                        f"Missing required parameter '{param.name}' for function '{node.name}'"
-                    )
-            
-            return self._invoke_user_function(node.name, funcdef, args)
+            # 5) error + suggestion
+            all_names = self._get_all_variable_name()
+            suggestion = self._closest_match(node.name, all_names)
+            if suggestion:
+                raise AXMRuntimeError(
+                    f"Function '{node.name}' not defined. Did you mean '{suggestion}'?"
+                )
+            raise AXMRuntimeError(f"Function '{node.name}' not defined")
         
         # MethodCall
         elif isinstance(node, MethodCall):

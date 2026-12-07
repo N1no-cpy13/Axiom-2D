@@ -5,7 +5,6 @@ from axm.lexer import lex
 from axm.parser import parse
 from axm.runtime import Runtime
 from engine.World import World
-import time 
 
 
 def load_game_config(path="GAME_CONFIG.json"):
@@ -71,7 +70,8 @@ def run():
     runtime.load(ast)
 
     last_time = time.perf_counter()
-        # --- main loop ---
+    
+    # --- main loop ---
     while runtime.running:
         now = time.perf_counter()
         dt = min(now - last_time, 0.1)
@@ -85,12 +85,23 @@ def run():
     world.tick(0.0)
 
 if __name__ == "__main__":
+    import sys
+
+    # Resolve debug flag: config DEBUG OR --debug in argv
+    _argv_debug = '--debug' in sys.argv
+    try:
+        with open("GAME_CONFIG.json", "r", encoding="utf-8") as _f:
+            _cfg_debug = bool(json.load(_f).get("DEBUG", False))
+    except Exception:
+        _cfg_debug = False
+    _show_traceback = _argv_debug or _cfg_debug
+
     try:
         run()
     except KeyboardInterrupt:
         print("\n[AXIOM] Interrupted by user.")
     except Exception as e:
         print(f"\n[AXIOM] Error: {e}")
-        if '--debug' in __import__('sys').argv:
-            import traceback 
+        if _show_traceback:
+            import traceback
             traceback.print_exc()

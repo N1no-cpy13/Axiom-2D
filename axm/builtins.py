@@ -102,18 +102,8 @@ class Builtins:
         if not isinstance(entity, Entity):
             raise RuntimeError(f"HEAL target is not Entity, got {type(entity).__name__}")
         
-        if not hasattr(entity, 'health'):
-            raise RuntimeError(f"Expected Entity object, got {type(entity).__name__}")
-        
-        # Healing (add health, but not more than max health?)
-        # If you want to have max health, you can add the max_health attribute in Entity.
-        old_health = entity.health 
-        entity.health = entity.health + amount
-        return entity.health 
-        
-        # Optional: if you want to have max health 
-        # if hasattr(entity, 'max_health'):
-        #     entity.health = min(entity.health, entity.max_health)
+        # Pakai Entity.heal() — sudah clamp ke max_health
+        return entity.heal(amount)
    
    
    

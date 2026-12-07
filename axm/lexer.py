@@ -49,18 +49,36 @@ class LexerError(Exception):
     pass
 
 def strip_comment(line):
-    in_str = False 
-    i = 0 
-    while i < len(line) - 1:
+    i = 0
+    n = len(line)
+    in_str = False
+    quote_char = None
+    while i < n:
         ch = line[i]
-        
-        if ch == '"':
-            in_str = not in_str
-        if not in_str and line[i:i+2] == "//":
+
+        if in_str:
+            if ch == '\\' and i + 1 < n:
+                # skip escaped char (mis. \" or \\)
+                i += 2
+                continue
+            if ch == quote_char:
+                in_str = False
+                quote_char = None
+            i += 1
+            continue
+
+        # outer string
+        if ch == '"' or ch == "'":
+            in_str = True
+            quote_char = ch
+            i += 1
+            continue
+
+        if ch == '/' and i + 1 < n and line[i + 1] == '/':
             return line[:i]
-        
+
         i += 1
-    
+
     return line
 
 def lex(code: str):
@@ -88,7 +106,7 @@ def lex(code: str):
         if bracket_lines == 0:
             indent = len(raw) - len(raw.lstrip(' '))
             if indent % 2 != 0:
-                raise LexerError(f"Indent harus kelipatan 2 spasi (line {line_no})")
+                raise LexerError(f"Indentation must be a multiple of 2 spaces (line {line_no})")
 
             indent //= 2
 
@@ -117,7 +135,14 @@ def lex(code: str):
                 quote_char = ch
                 pos += 1
                 start = pos
-                while pos < len(line) and line[pos] != quote_char:
+                while pos < len(line):
+                    c = line[pos]
+                    if c == '\\' and pos + 1 < len(line):
+                        # skip escaped char (mis. \" or \\)
+                        pos += 2
+                        continue
+                    if c == quote_char:
+                        break
                     pos += 1
                 if pos >= len(line):
                     raise LexerError(f"Unterminated string (line {line_no})")
@@ -137,6 +162,8 @@ def lex(code: str):
                 pos += 1
                 continue
             if ch == ')':
+                if bracket_lines <= 0:
+                    raise LexerError(f"Unexpected ')' without matching '(' at line {line_no}")
                 tokens.append(Token("RPAREN", ")", line_no))
                 bracket_lines -= 1
                 pos += 1
@@ -147,6 +174,8 @@ def lex(code: str):
                 pos += 1 
                 continue
             if ch == ']':
+                if bracket_lines <= 0:
+                    raise LexerError(f"Unexpected ']' without matching '[' at line {line_no}")
                 tokens.append(Token("RBRACKET", "]", line_no))
                 bracket_lines -= 1
                 pos += 1 
@@ -161,6 +190,8 @@ def lex(code: str):
                 pos += 1
                 continue 
             if ch == '}':
+                if bracket_lines <= 0:
+                    raise LexerError(f"Unexpected '}}' without matching '{{' at line {line_no}")
                 tokens.append(Token("RBRACE", "}", line_no))
                 bracket_lines -= 1
                 pos += 1
@@ -292,7 +323,7 @@ def lex(code: str):
                         dotseen = True 
                         pos += 1
                         continue
-                    if ch2 in '()[]{},+-*/<>=!':
+                    if ch2 in '()[]{},+-*/<>=!:':
                         break 
                     pos += 1
                
@@ -314,7 +345,7 @@ def lex(code: str):
                         break 
                     if ch2 == '.':
                         break 
-                    if ch2 in '()[]{},+-*/<>=!':
+                    if ch2 in '()[]{},+-*/<>=!:':
                         break 
                     pos += 1
                 
@@ -345,6 +376,12 @@ def lex(code: str):
                 
         tokens.append(Token("NEWLINE"))
 
+    # Validate: all bracket must closed
+    if bracket_lines != 0:
+        raise LexerError(
+            f"Unclosed bracket: {bracket_lines} bracket(s) are still open at the end of the file"
+        )
+        
     while len(indent_stack) > 1:
         tokens.append(Token("DEDENT"))
         indent_stack.pop()
