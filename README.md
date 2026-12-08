@@ -2,11 +2,11 @@
 # Axiom-2D
 # Tick-Based Game Engine
 
-![Version](https://img.shields.io/badge/version-1.0.0-blue)
+![Version](https://img.shields.io/badge/version-1.2.0-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Python](https://img.shields.io/badge/python-3.8%2B-yellow)
 
-**Axiom 2D** is a lightweight tick-based game engine written in Python, featuring a custom scripting language called **AXM**. The engine separates game logic (Python core) from gameplay scripting (AXM) for maximum flexibility, with support for `dt`-driven timing
+**Axiom 2D** is a lightweight tick-based game engine written in Python, featuring a custom scripting language called **AXM**. The engine separates game logic (Python core) from gameplay scripting (AXM) for maximum flexibility, with support for `dt`-driven timing.
 
 > **Core Concept**: World ticks → Entities move & cool down → AXM scripts react
 
@@ -18,14 +18,19 @@
 - **Tick-based Loop** - Configurable interval (default 0.01s), with `dt`-based entity cooldown decay and `World.tick` advancement during `SLEEP`
 - **Entity System** - Health, position, velocity, collision, tags, teleport, heal, and `dt`-based cooldowns
 - **World Queries** - Find by role, tag, radius, nearest
+- **Entity Runtime API** - `SPAWN`, `DESPAWN`, `GET_ENTITY`, `ENTITIES`, `ENTITIES_BY_ROLE`, `ENTITIES_IN_RADIUS`, `NEAREST_ENTITY`, `COUNT_ROLE`, `WORLD_SIZE`
 - **AXM Scripting Language** - Custom syntax with lexer, parser, runtime
+- **Memory Management** - Real memory allocation via `ALLOC`/`FREE` and 18 `MEM_*` builtins (handle-based, safety-checked)
 - **Raw File I/O Builtins** - `READ_BYTES`, `WRITE_BYTES`, `READ_TEXT`, and `WRITE_TEXT` for text I/O
+- **INPUT & JSON** - `INPUT()` for user input, `JSON_PARSE`/`JSON_STRINGIFY` for JSON
 - **Object-Oriented** - `CLASS`, `NEW`, `SELF`, `SUPER`, inheritance, method override
-- **Control Flow** - `IF/ELIF/ELSE`, `WHILE`, `FOR`, `SWITCH/CASE/DEFAULT`
+- **Control Flow** - `IF/ELIF/ELSE`, `WHILE ... DO`, `FOR`, `SWITCH/CASE/DEFAULT`
 - **AXC Module System** - Import `.axc` modules, namespaces, nested imports
 - **Dict, List, NULL** - `{"key": value}`, `[1, 2, 3]`, `NULL` keyword
 - **Deprecation System** - Warn user about old syntax (configurable)
 - **JSON Configuration** - Easy world setup
+- **Scientific Notation** - `1e308`, `1.5e-10`, `2E+5`
+- **Multi-line Strings** - String literals that span lines
 
 ---
 
@@ -33,13 +38,14 @@
 
 ```bash
 # Clone the repository
-git clone [https://github.com/N1no-cpy13/Axiom-2D.git](https://github.com/N1no-cpy13/Axiom-2D.git)
+git clone https://github.com/N1no-cpy13/Axiom-2D.git
 cd Axiom-2D
 
 # Run with default configuration
 python axiom.py
-
 ```
+
+---
 
 ## Hello World in AXM
 
@@ -47,7 +53,6 @@ Create a file `hello.axm`:
 
 ```axm
 SAY "Hello, Axiom 2D!"
-
 ```
 
 Edit `GAME_CONFIG.json`:
@@ -60,7 +65,6 @@ Edit `GAME_CONFIG.json`:
   "DEBUG": false,
   "WORLD_ENTITY": {}
 }
-
 ```
 
 Run:
@@ -68,7 +72,6 @@ Run:
 ```bash
 python axiom.py
 # Output: [AXIOM] Hello, Axiom 2D!
-
 ```
 
 ---
@@ -86,7 +89,6 @@ SLEEP 700 MS
 
 IF NOT @player.is_on_cooldown("attack")
   SAY "Ready to strike"
-
 ```
 
 ---
@@ -99,10 +101,10 @@ AXM supports classes, inheritance, and method overriding.
 CLASS Animal
   VAR name = "Animal"
   VAR sound = "..."
-  
+
   TASK __init__(name)
     SELF.name = name
-  
+
   TASK speak()
     RETURN name + " says " + sound
 
@@ -110,14 +112,13 @@ CLASS Dog EXTENDS Animal
   TASK __init__(name)
     SUPER().__init__(name)
     SELF.sound = "Woof"
-  
+
   TASK speak()
     RETURN "Dog: " + SUPER().speak()
 
 VAR d = NEW Dog("Rex")
 SAYF "d.speak(): {d.speak()}"
 # Output: Dog: Rex says Woof
-
 ```
 
 **Features:**
@@ -144,7 +145,6 @@ SAYF "d.speak(): {d.speak()}"
 VAR version = "1.0"
 TASK Add(a, b)
   RETURN a + b
-
 ```
 
 **File**: `main.axm`
@@ -153,7 +153,6 @@ TASK Add(a, b)
 IMPORT "utils.axc"
 SAYF "version: {utils.version}"
 SAYF "1 + 2 = {utils.Add(1, 2)}"
-
 ```
 
 **Output**:
@@ -161,7 +160,6 @@ SAYF "1 + 2 = {utils.Add(1, 2)}"
 ```
 [AXIOM] version: 1.0
 [AXIOM] 1 + 2 = 3
-
 ```
 
 **Features:**
@@ -170,6 +168,78 @@ SAYF "1 + 2 = {utils.Add(1, 2)}"
 * Circular check: prevents circular imports
 * Class in module: `NEW module.ClassName(...)`
 * Inheritance from module: `CLASS Child EXTENDS module.Parent`
+
+**Note**: Nested imports inside modules currently don't resolve paths relative to the module directory (see Known Limitations).
+
+---
+
+## Entity Runtime API
+
+Spawn and query entities at runtime:
+
+```axm
+VAR goblin = SPAWN("goblin", "ENEMY", 30, 5, 5)
+SAY WORLD_SIZE()
+SAY goblin.name
+
+VAR found = GET_ENTITY("goblin")
+SAY found.health
+
+VAR enemies = ENTITIES_BY_ROLE("ENEMY")
+SAY LEN(enemies)
+
+DESPAWN(goblin)
+```
+
+---
+
+## Memory Management
+
+Real memory allocation via `ctypes`, exposed as integer handles (no raw pointers).
+
+```axm
+VAR buf = ALLOC(64)
+MEM_WRITE(buf, 0, 65)
+SAY MEM_READ(buf, 0)              // 65
+
+MEM_WRITE_U32(buf, 0, 16909060)
+SAY MEM_READ_U32(buf, 0)          // 16909060
+
+MEM_WRITE_STR(buf, 0, "hello")
+SAY MEM_READ_STR(buf, 0, 5)       // hello
+
+VAR s = MEM_ALLOC_STR("world")
+SAY MEM_READ_CSTR(s)              // world
+
+FREE(buf)
+```
+
+**Safety:**
+
+* Handle-based access (no raw pointers)
+* Bounds check on every read/write
+* Use-after-free and double-free detected
+* Unknown handle raises error
+* Per-alloc limit 64 MB, total 256 MB (configurable)
+* Auto-cleanup at shutdown
+
+---
+
+## INPUT & JSON
+
+```axm
+// User input
+VAR name = INPUT("Name: ")
+SAY "Hello, " + name
+
+// JSON
+VAR data = JSON_PARSE("{\"hp\": 100, \"name\": \"hero\"}")
+SAY data["hp"]
+SAY data["name"]
+
+SAY JSON_STRINGIFY(data)
+SAY JSON_STRINGIFY(data, 2)    // pretty-print
+```
 
 ---
 
@@ -188,7 +258,6 @@ SAY KEYS(d1)                       // ['c']
 SAY VALUES(d1)                     // [3]
 VAR merged = MERGE(d1, d2)
 SAY CLEAR(d1)
-
 ```
 
 ---
@@ -209,7 +278,6 @@ SWITCH x
     SAY "other"
 
 // Output: two
-
 ```
 
 **Notes:**
@@ -229,7 +297,6 @@ Deprecated syntax still works, but warns user.
 
 ```json
 "DEPRECATION_MODE": "warn"
-
 ```
 
 | Mode | Behavior |
@@ -240,20 +307,7 @@ Deprecated syntax still works, but warns user.
 
 **Deprecated**:
 
-* `FUN` → **use `TASK**` (still works, warns user)
-
-**Example**:
-
-```axm
-// Deprecated (warns)
-FUN add(a, b)
-  RETURN a + b
-
-// New (no warning)
-TASK add(a, b)
-  RETURN a + b
-
-```
+* `FUN` → **use `TASK`** (still works, warns user)
 
 ---
 
@@ -261,7 +315,7 @@ TASK add(a, b)
 
 ```
 axm/modules/
-├── math.axc          — Math utilities (PI, Square, Sqrt, Distance, dll)
+├── math.axc          — Math (basic + advanced, ~180 functions, v2.1)
 ├── string.axc        — String utilities (Upper, Lower, Join, Replace, dll)
 ├── array.axc         — Array utilities (Sum, Average, Max, Min, Reverse, dll)
 ├── random.axc        — Random utilities (Bool, Choice, Shuffle, Dice, dll)
@@ -269,9 +323,9 @@ axm/modules/
 ├── color.axc         — Color utilities (RGB, Mix, Lighten, Invert, ToHex, dll)
 ├── validation.axc    — Validation (IsEmpty, IsNumeric, IsEmail, dll)
 ├── colorama.axc      — ANSI color for terminal
-├── inventory.axc     — Inventory & item management
-└── timer.axc         — Timer, Cooldown, Stopwatch
-
+├── inventory.axc     — Inventory & item management (v1.0.1)
+├── timer.axc         — Timer, Cooldown, Stopwatch
+└── utils.axc         — General utilities (v1.0.1)
 ```
 
 **Usage**:
@@ -280,7 +334,7 @@ axm/modules/
 IMPORT "axm/modules/math.axc"
 SAYF "PI = {math.PI}"
 SAYF "Square(5) = {math.Square(5)}"
-
+SAYF "add(2, 3) = {math.add(2, 3)}"
 ```
 
 ---
@@ -298,27 +352,31 @@ Documentations/
 ├── axm/
 │   ├── Builtins.md
 │   ├── Parser.md
-│   ├── runtime.md
+│   ├── Runtime.md
 │   ├── Lexer.md
 │   ├── Signals.md
 │   ├── ModuleLoader.md
-│   └── Deprecation.md
+│   ├── Deprecation.md
+│   └── Memory.md          (new)
 ├── axc/
 │   ├── README.md
 │   ├── syntax.md
 │   ├── IMPORT.md
 │   └── examples.md
 ├── Usage Guide/
-│   ├── started.md
-│   └── axm_syntax.md
+│   ├── getting_started.md
+│   ├── axm_syntax.md
+│   └── cheatsheet.md      (new)
 └── testsuite/
     ├── basic.axm
     ├── entities.axm
     ├── functions.axm
     ├── if_else.axm
     ├── lists.axm
-    └── while.axm
-
+    ├── while.axm
+    ├── class.axm
+    ├── dictionary.axm
+    └── switch_case.axm
 ```
 
 ---
@@ -335,6 +393,8 @@ Edit `GAME_CONFIG.json`:
   "DEBUG": true,
   "MAX_WHILE_ITERATIONS": 10000,
   "DEPRECATION_MODE": "warn",
+  "MAX_ALLOC_SIZE": 67108864,
+  "MAX_TOTAL_ALLOC": 268435456,
   "WORLD_BOUNDS": {
     "min_x": 0,
     "max_x": 10,
@@ -356,7 +416,6 @@ Edit `GAME_CONFIG.json`:
     }
   }
 }
-
 ```
 
 **Notes**:
@@ -366,22 +425,45 @@ Edit `GAME_CONFIG.json`:
 * `MAX_WHILE_ITERATIONS` **optional** — default 10000 (prevent infinite loop)
 * `DEBUG` **optional** — default false (print `[TICK]` logs if true)
 * `DEPRECATION_MODE` **optional** — default `"warn"` (`"warn"`, `"error"`, `"ignore"`)
+* `MAX_ALLOC_SIZE` **optional** — default 64 MB (memory per allocation)
+* `MAX_TOTAL_ALLOC` **optional** — default 256 MB (total memory)
 
 ---
 
-## 🐛 Recent Changes (v1.1.0)
+## Recent Changes (v1.2.0)
 
-### 🚀 New Features
+### New Features
 
-* **Cooldowns & `SLEEP` time sync**: `dt`-based entity cooldowns and incremental `World.tick` advancement during `SLEEP`
-* **Bitwise & byte buffer builtins**: `BIT_AND`, `BIT_OR`, `BIT_XOR`, `BIT_NOT`, `SHL`, `SHR`, `BYTES`, and little-endian `READ/WRITE_U8/U16/U32` with bounds checking
-* **Raw file I/O builtins**: `READ_BYTES`, `WRITE_BYTES`, `READ_TEXT`, and `WRITE_TEXT`
+* **Memory management** — `ALLOC`, `FREE`, and 18 `MEM_*` builtins (handle-based, ctypes-backed, safety-checked)
+* **C-string helpers** — `MEM_ALLOC_STR`, `MEM_READ_CSTR`
+* **Entity runtime API** — `SPAWN`, `DESPAWN`, `GET_ENTITY`, `ENTITIES`, `ENTITIES_BY_ROLE`, `ENTITIES_IN_RADIUS`, `NEAREST_ENTITY`, `COUNT_ROLE`, `WORLD_SIZE`
+* **INPUT & JSON** — `INPUT([prompt])`, `JSON_PARSE(text)`, `JSON_STRINGIFY(value, [indent])`
+* **Scientific notation** — `1e308`, `1.5e-10`, `2E+5`
+* **Multi-line strings** — string literals can span multiple lines
+* **math.axc v2.1** — ~180 functions (basic + advanced)
+* **Lexer unescape** — escape sequences resolved at lex time (fixes `JSON_PARSE("{\"key\": 1}")`)
 
----
+### Bug Fixes
 
-### 🐛 Bug Fixes
+* Lexer: comment detection in strings, escaped quotes, bracket validation, `:` as identifier stop char
+* Parser: `~` unary operator, typed params using `COLON` (was `DOT`), `@entity.attr = value` assignment, `SAY` expression
+* Runtime: scope leak in function calls, short-circuit `AND`/`OR`, `For` loop snapshot, `RETURN` at top-level, read-only entity attributes
+* Builtins: `HEAL` clamps to `max_health`
+* Engine: bounds sentinel, `keep_velocity_on_block` flag
 
-- **NONE**
+### Module Versions
+
+* `math.axc` — v2.1 (basic + advanced, ~180 functions)
+* `utils.axc` — v1.0.1 (fixed duplicate `TASK Clamp`)
+* `inventory.axc` — v1.0.1 (fixed `sort_by_name`)
+
+### Known Limitations
+
+* Nested `IMPORT` inside modules doesn't resolve paths relative to the module directory
+* Class name collisions across modules (first loaded wins)
+* `SAY` accepts only 1 expression (use `SAYF` for multiple values)
+* `WHILE` requires `DO` keyword
+* `FN` / `DEF` / `END` are not keywords (use `TASK` + indent)
 
 ---
 

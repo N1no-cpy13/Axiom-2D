@@ -1,4 +1,4 @@
-# ⚙️ Runtime.py
+# Runtime.py
 
 Executes the AST and manages program state.
 
@@ -6,79 +6,120 @@ Executes the AST and manages program state.
 
 ## Key Components
 
-- **Scope stack** - Local variables for functions/IF/WHILE/FOR (push/pop)
-- **Globals** - Global variables (top-level `VAR`)
-- **Functions** - User-defined functions
-- **Program counter** - Current execution position (`pc`)
-- **Module loader** - Load `.axc` modules (`module_loader`)
-- **Classes** - User-defined classes (`self.classes`)
-- **Instance** - Object instance with `attrs` and `class_def`
-- **SuperProxy** - Proxy for `SUPER()` access to parent class
-- **BoundMethod** - Bound method object for `instance.method` (without call)
+- **Scope stack** — Local variables for functions/IF/WHILE/FOR (push/pop)
+- **Globals** — Global variables (top-level `VAR`)
+- **Functions** — User-defined functions
+- **Classes** — User-defined classes (`self.classes`)
+- **Program counter** — Current execution position (`pc`)
+- **Module loader** — Load `.axc` modules (`self.module_loader`)
+- **Memory manager** — Handle-based memory (`self.memory`)
+- **Event bus** — Event system (`self.events`)
+- **Delta time** — `self.dt` (updated each tick)
+- **Instance** — Object instance with `attrs` and `class_def`
+- **SuperProxy** — Proxy for `SUPER()` access to parent class
+- **BoundMethod** — Bound method object for `instance.method`
+- **FuncPtrValue** — Function pointer value
 
 ## Execution Flow
 
-1. `load(ast)` - Load program
-2. `tick()` called from main loop:
+1. `load(ast)` — Load program
+2. `tick(dt)` called from main loop:
    - Loop: execute node until yield point (`MOVE`, `DAMAGE`, `HEAL`) or program end
    - Yield points only at **top-level** (nested blocks execute immediately)
 3. Statements evaluated, builtins called, entities modified
 4. Control flow via `ReturnSignal`, `BreakSignal`, `ContinueSignal` (marker objects, not exceptions)
+5. `shutdown()` — Called at end to free memory (`memory.free_all()`)
 
 ## Expression Evaluation
 
 Handles:
+
 - Numbers, strings, booleans, null
 - Variables (scope lookup with Levenshtein suggestion)
 - Entity refs (`@player`)
 - Attributes (`@player.health`, `a.b.c`)
-- Binary ops (`+`, `-`, `*`, `/`, `==`, `!=`, `>`, `<`, `>=`, `<=`)
-- Logical ops (`AND`, `OR`, `NOT`)
+- Binary ops (`+`, `-`, `*`, `/`, `%`, `**`, `==`, `!=`, `>`, `<`, `>=`, `<=`)
+- Bitwise ops (`.&`, `.|`, `.^`, `<<`, `>>`)
+- Unary ops (`-`, `~`)
+- Logical ops (`AND`, `OR`, `NOT`) — **short-circuit** for `AND`/`OR`
 - Function calls (user + builtins)
-- Lists, indexing
-- Dicts — `DictLiteral`, `DictAccess`, `Attribute` dict
+- Function pointer calls (`(&func)(args)`)
 - Method calls (`@player.damage(10)`, `obj.method(args)`)
+- Lists, indexing, slicing
+- Dicts — `DictLiteral`, `DictAccess`, `Attribute` dict
 - Module attribute (`utils.version`, `math.PI`)
 - Module function (`utils.Add(1, 2)`, `math.Square(5)`)
 - Class instantiation (`NEW`)
 - `SELF` reference
 - `SUPER()` reference
-- Method call on instance (`instance.method()`)
-- Attribute access on instance (`instance.attr`)
+- Pipe (`value |> func`)
+- Instance attribute access (`instance.attr`)
 
 ## Scope Rules
 
-- **Top-level** → global (`self.globals`)
-- **Function** → local scope (push/pop)
-- **`IF`/`WHILE`/`FOR`** → local scope per block/iteration (push/pop)
-- **`VAR`** → local if inside block, global if top-level
-- **`Assignment`** (`x = 5`) → search scope first (inner → outer), then global
-- **Module** → isolated scope (`Module.globals`, `Module.functions`)
+- **Top-level** -> global (`self.globals`)
+- **Function** -> local scope (push/pop)
+- **`IF`/`WHILE`/`FOR`** -> local scope per block/iteration (push/pop)
+- **`VAR`** -> local if inside block, global if top-level
+- **`Assignment`** (`x = 5`) -> search scope first (inner -> outer), then `SELF` attrs, then global
+- **Module** -> isolated scope (`Module.globals`, `Module.functions`, `Module.classes`)
+
+### SELF Attribute Lookup
+
+When resolving a bare identifier inside a method:
+
+1. Local scope (innermost -> outermost)
+2. `SELF.attrs` (first scope with `SELF` in it)
+3. Global
+
+Example:
+
+    CLASS Player
+      VAR hp = 100
+      TASK show()
+        SAY hp           // resolves to SELF.hp = 100
 
 ## Loop Control
 
-- **`BREAK`** → `BreakSignal` → exit loop
-- **`CONTINUE`** → `ContinueSignal` → skip iteration, continue to next
+- **`BREAK`** -> `BreakSignal` -> exit loop
+- **`CONTINUE`** -> `ContinueSignal` -> skip iteration, continue to next
+- **`RETURN`** inside `FOR`/`WHILE` bubbles up to enclosing function
+- **`RETURN` at top-level** raises `AXMRuntimeError`
 
 ### FOR Loop
 
-`FOR` loop handdles multiple iterable types:
+`FOR` loop handles multiple iterable types:
 
-- **Integer**: `FOR i IN 5` → loop `0, 1, 2, 3, 4`
-- **List**: `FOR item IN [1, 2, 3]` → loop `1, 2, 3`
-- **String**: `FOR char IN "Abc"` → loop 'a', 'b', 'c'
+- **Integer**: `FOR i IN 5` -> loop `0, 1, 2, 3, 4`
+- **List**: `FOR item IN [1, 2, 3]` -> **snapshot** at start (safe against mutation during iteration)
+- **String**: `FOR char IN "abc"` -> loop `'a', 'b', 'c'`
+- **Bool**: `FOR i IN TRUE` -> **error** (bool not iterable)
 
 ## While Guard
 
 - Max iterations: `MAX_WHILE_ITERATIONS` (default 10000)
 - Raises `AXMRuntimeError` if exceeded (prevent infinite loop)
 
+## Short-Circuit Logic
+
+`AND` and `OR` are **short-circuit**:
+
+    IF x != 0 AND 10 / x > 1
+      // safe: 10/x not evaluated if x == 0
+
+    IF y == 5 OR 10 / 0 > 1
+      // safe: 10/0 not evaluated if y == 5
+
+Both return **boolean** (`TRUE`/`FALSE`), not the operand value.
+
+`NOT` is unary, always evaluates its operand.
+
 ## Dict Handling
 
-- **`eval(DictLiteral)`** → `dict` (Python)
-- **`eval(IndexAccess)`** — if target is dict → `target[key]`
-- **`eval(Attribute)`** — if obj is dict → `obj[attr_name]`
-- **`execute_node(Assignment)`** — if target is dict → `target[key] = value`
+- **`eval(DictLiteral)`** -> Python `dict`
+- **`eval(IndexAccess)`** — if target is dict -> `target[key]`
+- **`eval(Attribute)`** — if obj is dict -> `obj[attr_name]`
+- **`execute_node(Assignment)`** — if target is dict -> `target[key] = value`
 
 ## Class System
 
@@ -86,29 +127,56 @@ Handles:
 - **`NEW`** — create `Instance`, deep copy default attrs from class + parents, call `__init__` if exists
 - **`SELF`** — resolve to instance from scope
 - **`SUPER()`** — resolve to `SuperProxy(instance, owner_class.parent)`
-- **Method resolution** — child → parent → ... (via `_find_method`)
-- **Attribute access** — `Instance.attrs` → method → error
+- **Method resolution** — child -> parent -> ... (via `_find_method`)
+- **Attribute access** — `Instance.attrs` -> method -> error
 - **Attribute assignment** — `Instance.attrs[attr] = value`
 - **Method call** — `_call_method(instance, method_def, args)`
 - **Inheritance** — single inheritance via `EXTENDS`
 - **Override** — child method overrides parent
 - **Deep copy** — default attributes from class + parents are deep copied at `NEW`
+- **`to_string()`** — auto-called by `SAY instance`
 
 ## Switch
 
-- `SWITCH expr` evaluates `expr` once.
+- `SWITCH expr` evaluates `expr` once
 - Each `CASE value` is compared with `==`
-- If match, execute body and **stop** (auto-break).
-- `DEFAULT` executes if no case matches.
-- `CASE` body has its own scope.
+- If match, execute body and **stop** (auto-break)
+- `DEFAULT` executes if no case matches
+- `CASE` body has its own scope
 
-## Sleep (Blocking)
+## Sleep
 
-- `SLEEP duration unit` → `time.sleep(seconds)` (blocking)
-- No yield — script pauses for specified duration
+- `SLEEP duration unit` -> loop `world.tick(step_dt)` until deadline (incremental)
+- Cooldowns keep decaying during sleep
+- Not a simple `time.sleep` — world is updated
+
+## Memory
+
+- `runtime.memory` — `MemoryManager` instance
+- All `MEM_*` builtins go through it
+- `runtime.shutdown()` calls `memory.free_all()`
 
 ## Errors
 
-- `AXMRuntimeError`: unknown variable/function, type mismatch, division by zero, invalid entity, etc.
-- `ImportError`: circular import, module not found
+- `AXMRuntimeError`:
+  - Unknown variable/function
+  - Type mismatch
+  - Division by zero
+  - Invalid entity
+  - Read-only attribute assignment
+  - `RETURN` at top-level
+  - `SELF`/`SUPER` outside method
+  - Memory errors (out-of-bounds, use-after-free, double-free, unknown handle)
+  - `FOR` on bool
+- `ImportError`:
+  - Circular import
+  - Module not found
 - Suggestion via Levenshtein distance (`Did you mean 'x'?`)
+
+## Removed/Deprecated
+
+- Double scope push in function calls (was causing scope leak) — fixed
+- `NewExpr` redundant class resolution — fixed
+- `_unescape` in builtins — moved to lexer
+
+---

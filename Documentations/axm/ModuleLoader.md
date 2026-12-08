@@ -1,3 +1,4 @@
+
 # Module Loader
 
 `axm/module_loader.py` — Loads `.axc` modules, handles nested imports,
@@ -33,17 +34,20 @@ Loads modules from `.axc` files.
 
 **Execution**:
 
-- Save state (`globals`, `functions`, `pc`)
+- Save state (`globals`, `functions`, `classes`, `pc`)
 - Reset state (new scope for module)
 - Execute AST nodes (recursive import)
-- Save module globals & functions
+- Save module globals, functions, classes
 - Restore state
+
+**Note**: `scope_stack`, `running`, and `dt` are **not** saved/restored. If module
+execution raises mid-block, `scope_stack` may leak. (Known limitation — see below.)
 
 ---
 
 ### Module
 
-Module object — has `globals` & `functions`.
+Module object — has `globals`, `functions`, `classes`.
 
 **Attributes**:
 
@@ -74,7 +78,7 @@ Bound function — callable from module context.
 
 **Execution**:
 
-- Save state (`globals`, `functions`)
+- Save state (`globals`, `functions`, `classes`)
 - Set module context
 - Push scope
 - Bind params
@@ -82,25 +86,27 @@ Bound function — callable from module context.
 - Return `ReturnSignal.value`
 - Restore state
 
+**Note**: Same limitation as `load()` — `scope_stack` not saved/restored.
+
 ---
 
 ## Flow
 
 **Import** (`IMPORT "math.axc"`):
 
-1. Runtime `execute_node(Import)` → `module_loader.load("math.axc")`
-2. Loader resolves path → `math.axc`
-3. Check circular → `math.axc` not in `loading`
-4. Check cache → not in `loaded_modules`
-5. Check file → exists
-6. Load file → `lex` → `parse`
-7. Save state → reset
-8. Execute AST → for each node:
-   - `Import` → recursive `load(node.path, base_dir=...)`
-   - Other → `runtime.execute_node(node)`
-9. Save module globals & functions
+1. Runtime `execute_node(Import)` -> `module_loader.load("math.axc")`
+2. Loader resolves path -> `math.axc`
+3. Check circular -> `math.axc` not in `loading`
+4. Check cache -> not in `loaded_modules`
+5. Check file -> exists
+6. Load file -> `lex` -> `parse`
+7. Save state -> reset
+8. Execute AST -> for each node:
+   - `Import` -> recursive `load(node.path, base_dir=...)`
+   - Other -> `runtime.execute_node(node)`
+9. Save module globals, functions, classes
 10. Restore state
-11. Cache module → `loaded_modules["math.axc"] = module`
+11. Cache module -> `loaded_modules["math.axc"] = module`
 12. Return module
 
 **Runtime** (`execute_node(Import)`):
@@ -108,26 +114,37 @@ Bound function — callable from module context.
     module = self.module_loader.load(node.path)
     module_name = node.path.replace(".axc", "").split("/")[-1].split("\\")[-1]
     self.globals[module_name] = module
+    # Register classes (first wins on collision)
+    for cls_name, cls_def in module.classes.items():
+        if cls_name not in self.classes:
+            self.classes[cls_name] = cls_def
 
 **Access** (`math.PI`):
 
-    # eval(Attribute(Variable("math"), "PI"))
-    obj = self.eval(Variable("math"))  # → Module
-    if isinstance(obj, Module):
-        if "PI" in obj.globals:
-            return obj.globals["PI"]
+```python
+# eval(Attribute(Variable("math"), "PI"))
+obj = self.eval(Variable("math"))  # -> Module
+if isinstance(obj, Module):
+    if "PI" in obj.globals:
+        return obj.globals["PI"]
+    if "PI" in obj.functions:
+        return BoundModuleFunction(obj, "PI", self)
+```
 
 **Call** (`math.Add(1, 2)`):
 
-    # eval(MethodCall(Attribute(Variable("math"), "Add"), [1, 2]))
-    obj = self.eval(Attribute(Variable("math"), "Add"))  # → BoundModuleFunction
-    if isinstance(obj, BoundModuleFunction):
-        return obj.call([1, 2])
+```python
+# eval(MethodCall(Attribute(Variable("math"), "Add"), [1, 2]))
+obj = self.eval(Attribute(Variable("math"), "Add"))  # -> BoundModuleFunction
+if isinstance(obj, BoundModuleFunction):
+    return obj.call([1, 2])
+```
 
 **Class**
-- `CLASS Vec2` in module → `self.runtime.classes["Vec2"] = node`
-- After execution → `module.classes = self.runtime.classes.copy()`
-- Access: `NEW module.Vec2(...)` → `obj.classes.get("Vec2")`
+
+- `CLASS Vec2` in module -> `self.runtime.classes["Vec2"] = node`
+- After execution -> `module.classes = dict(self.runtime.classes)`
+- Access: `NEW module.Vec2(...)` -> `obj.classes.get("Vec2")`
 
 ---
 
@@ -137,3 +154,9 @@ Bound function — callable from module context.
 - Module name = file name (no `AS` alias)
 - All globals auto-exported (no `PRIVATE`)
 - No `EXPORT` keyword
+- **Nested `IMPORT` inside modules** doesn't resolve `base_dir` for `Import`
+  nodes handled by `runtime.execute_node` (only top-level `Import` nodes get
+  `base_dir`). Relative paths may resolve against CWD instead of module dir.
+- **Class name collisions** across modules: first loaded wins
+  (`if cls_name not in self.classes`)
+- `scope_stack`/`running`/`dt` not restored on module execution failure

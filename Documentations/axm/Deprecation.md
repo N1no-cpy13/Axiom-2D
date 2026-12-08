@@ -37,8 +37,8 @@ Deprecated syntax still works, but shows a warning to encourage migration.
 ## Flow
 
 1. **Lexer** — tokenize `FUN`
-2. **Check** — `word in DEPR_KEYWORDS` → `FUN` deprecated
-3. **Warn** — `warn_deprecated("FUN", line)` → print `[AXIOM WARNING]`
+2. **Check** — `word in DEPR_KEYWORDS` -> `FUN` deprecated
+3. **Warn** — `warn_deprecated("FUN", line)` -> print `[AXIOM WARNING]`
 4. **Token** — `Token("FUN", "FUN")` — still works
 5. **Parser** — `parse_function_def` — handle `FUN` (same as `TASK`)
 
@@ -77,3 +77,12 @@ Deprecated syntax still works, but shows a warning to encourage migration.
 
     TASK add(a, b)
       RETURN a + b
+
+---
+
+## API
+
+- `set_warning_mode(mode)` — Set global mode (`"warn"`, `"error"`, `"ignore"`)
+- `is_deprecated(keyword)` — Check if keyword is deprecated
+- `get_new_syntax(keyword)` — Get replacement keyword
+- `warn_deprecated(keyword, line=None)` — Warn user (or raise in `"error"` mode)

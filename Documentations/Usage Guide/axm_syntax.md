@@ -7,6 +7,8 @@ Quick reference for AXM language syntax.
 - The `DO` keyword is used in `WHILE` but **not** in `IF`, `ELIF`, `FOR`.
 - `VAR` inside `IF`/`WHILE`/`FOR`/function is **local** (does not leak to global).
 - **Yield points** (`MOVE`, `DAMAGE`, `HEAL`) only work at **top-level** (not inside nested blocks).
+- `SAY` accepts only **1 expression**. Use `SAYF` for multiple values.
+- `FN` / `DEF` / `END` are **not** AXM keywords. Use `TASK` + indent.
 
 ## Comments
 
@@ -21,25 +23,43 @@ Quick reference for AXM language syntax.
 |------|---------|
 | Integer | `42` |
 | Float | `3.14` |
+| Scientific | `1e308`, `1.5e-10`, `2E+5` |
 | String | `"Hello"` or `'Hello'` |
+| Multi-line String | `"line1`<br>`line2"` |
 | Boolean | `TRUE`, `FALSE` |
 | Null | `NULL` |
 | List | `[1, 2, 3]` |
 | Dict | `{"key": value}` |
 
+### String Escapes
+
+| Escape | Result |
+|--------|--------|
+| `\n` | Newline |
+| `\t` | Tab |
+| `\r` | Carriage return |
+| `\\` | Backslash |
+| `\"` | Double quote |
+| `\'` | Single quote |
+| `\xHH` | Hex char (e.g. `\x41` = `A`) |
+| `\uHHHH` | Unicode char (e.g. `\u00e9` = `é`) |
+
+Escapes are resolved at **lex time**, so `SAY "a\"b"` prints `a"b`.
+Use `\\n` for a literal `\n` (backslash + n).
+
 ---
 
 ## Variable
 
-    VAR name = "Player"        // Declaration
+    VAR name = "Player"        // Declaration (needs value)
     health = 75                // Assignment
     items[0] = 10              // Index assignment
 
     // Compound assignment
     health += 10               // health = health + 10
-    health -= 5                // health = health - 5
-    health *= 2                // health = health * 2
-    health /= 2                // health = health / 2
+    health -= 5
+    health *= 2
+    health /= 2
 
 ## Dict
 
@@ -47,26 +67,26 @@ Quick reference for AXM language syntax.
 
     // Dot access
     SAYF "{player.name}"           // Bro
-    player.health = 90             // Update
+    player.health = 90
 
     // Bracket access
     SAYF "{player['name']}"        // Bro
-    player['health'] = 80          // Update
+    player['health'] = 80
 
     // New key
     player.gold = 50
 
     // Nested
     VAR config = {"player": {"name": "Bro"}}
-    SAYF "{config.player.name}"    // Bro
+    SAYF "{config.player.name}"
 
     // Dict functions
-    SAYF "{HAS_KEY(player, 'gold')}"     // TRUE
-    SAYF "{GET_KEY(player, 'exp', 0)}"   // 0
+    SAYF "{HAS_KEY(player, 'gold')}"
+    SAYF "{GET_KEY(player, 'exp', 0)}"
     SET_KEY(player, "atk", 15)
     DELETE_KEY(player, "level")
-    SAYF "{KEYS(player)}"                // ['name', 'health', 'gold', 'atk']
-    SAYF "{VALUES(player)}"              // ['Bro', 80, 50, 15]
+    SAYF "{KEYS(player)}"
+    SAYF "{VALUES(player)}"
 
 ---
 
@@ -77,69 +97,49 @@ Quick reference for AXM language syntax.
     CLASS Player
       VAR name = "Bro"
       VAR health = 100
-      
+
       TASK __init__(name, health)
         SELF.name = name
         SELF.health = health
-      
+
       TASK damage(amount)
-        health = health - amount
-        RETURN health
+        SELF.health = SELF.health - amount
+        RETURN SELF.health
 
 ### Instantiation
 
     VAR p = NEW Player("Bro", 100)
 
-### Access Attribute
-
-    SAYF "name: {p.name}"
-    p.health = 90
-
-### Method Call
-
-    p.damage(10)
-
 ### Inheritance
 
     CLASS Entity
       VAR name = "Entity"
-      VAR health = 100
-      
-      TASK __init__(name, health)
+      TASK __init__(name)
         SELF.name = name
-        SELF.health = health
-      
-      TASK info()
-        RETURN "Entity: " + name
 
     CLASS Player EXTENDS Entity
       VAR level = 1
-      
-      TASK __init__(name, health, level)
-        SUPER().__init__(name, health)
+      TASK __init__(name, level)
+        SUPER().__init__(name)
         SELF.level = level
-      
-      TASK info()
-        RETURN "Player: " + name + " Lv." + STR(level)
 
-### SUPER
+### SUPER / SELF
 
 - `SUPER().__init__(...)` — call parent constructor
 - `SUPER().method()` — call parent method
-
-### SELF
-
-- `SELF.attr` — access instance attribute
-- `SELF.method()` — call instance method
-- `attr` (without SELF) — resolve local → SELF → global
+- `SELF.attr` — instance attribute
+- `SELF.method()` — instance method
+- `attr` (without SELF) — resolve local -> SELF -> global
 
 ---
 
 ## Operators
 
-| Arithmetic | Comparison | Logical |
-|------------|------------|---------|
-| `+` `-` `*` `/` `**` | `==` `!=` `>` `<` `>=` `<=` | `AND` `OR` `NOT` |
+| Arithmetic | Comparison | Logical | Bitwise |
+|------------|------------|---------|---------|
+| `+` `-` `*` `/` `**` `%` | `==` `!=` `>` `<` `>=` `<=` | `AND` `OR` `NOT` | `.&` `.\|` `.^` `<<` `>>` `~` |
+
+**Note**: `AND`/`OR` short-circuit. `AND`/`OR` return boolean (`TRUE`/`FALSE`).
 
 ---
 
@@ -154,21 +154,24 @@ Quick reference for AXM language syntax.
     ELSE
       // code
 
+**Note**: `ELIF` is one word. `ELSE IF` is **not** valid.
+
 ### SWITCH / CASE / DEFAULT
 
     SWITCH expr
-      // code
-    CASE value1
-      // code
-    CASE value2
-      // code
-    DEFAULT
-      // code
+      CASE value1
+        // code
+      CASE value2
+        // code
+      DEFAULT
+        // code
 
 ### WHILE
 
     WHILE condition DO
       // code
+
+**Note**: `DO` is required.
 
 ### FOR
 
@@ -180,54 +183,45 @@ Quick reference for AXM language syntax.
 - **List**: iterate each item
 - **String**: iterate each character
 
-**Examples**:
-
     FOR i IN 5
       SAYF "i = {i}"           // 0, 1, 2, 3, 4
 
     FOR item IN ["a", "b", "c"]
-      SAYF "item = {item}"     // a, b, c
+      SAYF "item = {item}"
 
     FOR char IN "abc"
-      SAYF "char = {char}"     // a, b, c
+      SAYF "char = {char}"
 
 **Notes**:
 - `BREAK` and `CONTINUE` work inside `FOR` loop
+- `FOR i IN TRUE` -> error (bool not iterable)
+- `FOR i IN 5.5` -> error (float not iterable)
 
-### BREAK
+### BREAK / CONTINUE
 
-    BREAK
+    BREAK                       // Exit loop
+    CONTINUE                    // Skip to next iteration
 
-**Notes**:
-- `BREAK` can be used in `FOR`, `WHILE` to stop loop execution. Must be inside the loop body.
-- `BREAK` not designed to be inside `FUN` (except if there is a loop there), `IF`, `ELSE`, `ELIF`.
-
-### CONTINUE
-
-    CONTINUE
-
-**Notes**:
-- `CONTINUE` skips the current iteration and continues to the next one.
-- Can be used in `FOR`, `WHILE`. Must be inside the loop body.
+Both only valid inside `FOR`/`WHILE`.
 
 ### Functions
 
     TASK name(param1, param2)
       RETURN value
 
-    name(arg1, arg2)
-
 **Default params**: `TASK add(a, b = 0)`
 **Type annotation**: `TASK greet(name: STR)`
+**Types**: `INT`, `STR`, `LIST`, `BOOL`, `NUM`
 
-**Note**: `FUN` is deprecated — use `TASK` instead. `FUN` still works, but
-shows a warning (`DEPRECATION_MODE` config).
+**Note**: `FUN` is deprecated — use `TASK`. `FUN` still works, warns.
+
+**Note**: `RETURN` at top-level raises error.
 
 ### Entity Reference
 
     @entity_name.property
 
-**Properties**: `x`, `y`, `z`, `health`, `IsAlive`, `IsDead`
+**Properties**: `x`, `y`, `z`, `health`, `IsAlive`, `IsDead`, `tags`, dll
 
     @player.x
     @enemy.health
@@ -235,11 +229,21 @@ shows a warning (`DEPRECATION_MODE` config).
 
 **Method Call** (Entity method):
 
-    @player.damage(10)         // call Entity.damage()
-    @player.update(world)      // call Entity.update()
+    @player.damage(10)
+    @player.set_cooldown("attack", 0.6)
 
-**Note**: only methods that exist on `Entity` class can be called.
-`heal()` and `move()` are **builtin statements**, not Entity methods.
+**Entity Action** (statement):
+
+    @player MOVE 5 RIGHT
+    @enemy DAMAGE 25
+    @player HEAL 50
+
+**Attribute Assignment**:
+
+    @player.health = 100
+    @player.x = 5              // ERROR: read-only property
+
+**Note**: `x`, `y`, `z`, `IsDead`, `IsAlive` are **read-only** (property without setter).
 
 ---
 
@@ -247,7 +251,7 @@ shows a warning (`DEPRECATION_MODE` config).
 
 | Statement | Syntax |
 |-----------|--------|
-| SAY | `SAY expr` |
+| SAY | `SAY expr` (1 expression only) |
 | SAYF | `SAYF "text {expr}"` |
 | MOVE | `@entity MOVE steps DIRECTION` |
 | DAMAGE | `@entity DAMAGE amount` |
@@ -256,7 +260,9 @@ shows a warning (`DEPRECATION_MODE` config).
 
 **Directions**: `W` `A` `S` `D` / `UP` `DOWN` `LEFT` `RIGHT` / `NORTH` `SOUTH` `EAST` `WEST` / `TOP` `BOTTOM` / `UP_Z` `DOWN_Z` / `ARROW_UP` `ARROW_DOWN` `ARROW_LEFT` `ARROW_RIGHT`
 
-**Time Units**: `MS` (Milliseconds), `SEC` (Seconds), `MINUTE` (Minutes)
+**Time Units**: `MS`, `SEC`, `MINUTE`
+
+**Note**: `SAY a, b, c` is **NOT** valid. Use `SAYF "{a} {b} {c}"` or `SAY STR(a) + " " + STR(b)`.
 
 ---
 
@@ -266,75 +272,149 @@ shows a warning (`DEPRECATION_MODE` config).
 
 | Function | Description |
 |----------|-------------|
-| `LEN(list)` | Length |
+| `LEN(list)` | Length (also strings, dicts) |
 | `APPEND(list, item)` | Add item |
 | `POP(list, idx)` | Remove by index |
 | `REMOVE(list, item)` | Remove by value |
 | `INSERT(list, idx, item)` | Insert at index |
-| `SORT(list, reverse)` | Sort list |
+| `SORT(list, reverse)` | Sort list (only comparable values) |
 | `CONTAINS(list, item)` | Check membership |
-| `INDEX_OF(list, item)` | Find index |
+| `INDEX_OF(list, item)` | Find index (-1 if not found) |
 | `SPLIT(str, delim)` | Split string |
+
+### Dict Operations
+
+| Function | Description |
+|----------|-------------|
+| `HAS_KEY(dict, key)` | Key exists? |
+| `GET_KEY(dict, key, default)` | Get value with default |
+| `SET_KEY(dict, key, value)` | Set key |
+| `DELETE_KEY(dict, key)` | Delete key |
+| `KEYS(dict)` / `VALUES(dict)` | List of keys/values |
+| `MERGE(dict1, dict2)` | Merge two dicts |
+| `CLEAR(dict)` | Remove all keys |
 
 ### Math Operations
 
 | Function | Description |
 |----------|-------------|
-| `FLOOR(x)` / `CEIL(x)` / `ROUND(x)` | Rounding |
+| `FLOOR(x)` / `CEIL(x)` / `ROUND(x, d)` | Rounding |
 | `ABS(x)` | Absolute value |
 | `MIN(*args)` / `MAX(*args)` | Min/Max (1+ args) |
-| `MID(x)` | Middle value (floor of x/2) |
+| `MID(x)` | floor(x/2) |
 | `POW(base, exp)` / `SQRT(x)` | Power & root |
 | `MOD(a, b)` | Modulo |
 | `RANDOM(min, max)` / `RAND(min, max)` | Random integer |
-| `RANDOM_FLOAT(min, max)` / `RAND_FLOAT(min, max)` | Random float |
-| `SIN(x)` / `COS(x)` / `TAN(x)` | Trigonometry |
+| `RAND_FLOAT(min, max)` / `RANDOM_FLOAT(min, max)` | Random float |
+| `SIN(x)` / `COS(x)` / `TAN(x)` / `ATAN2(y, x)` | Trig |
+| `ASIN(x)` / `ACOS(x)` | Inverse trig |
 | `LOG(x, base)` / `LN(x)` / `EXP(x)` | Logarithm |
-| `CLAMP(x, min, max)` | Clamp value |
-| `SIGN(x)` | Sign (-1, 0, 1) |
+| `CLAMP(x, min, max)` / `SIGN(x)` | Clamp / sign |
+
+### Bitwise & Byte Buffer
+
+| Function | Description |
+|----------|-------------|
+| `BIT_AND(a, b)` / `BIT_OR(a, b)` / `BIT_XOR(a, b)` | Bitwise ops |
+| `BIT_NOT(a, width=None)` | Bitwise NOT (optional mask) |
+| `SHL(a, n)` / `SHR(a, n)` | Shift |
+| `BYTES(size)` | New byte buffer |
+| `READ_U8(buf, addr)` / `WRITE_U8(buf, addr, val)` | 1-byte |
+| `READ_U16(buf, addr)` / `WRITE_U16(buf, addr, val)` | 2-byte LE |
+| `READ_U32(buf, addr)` / `WRITE_U32(buf, addr, val)` | 4-byte LE |
+
+### File I/O
+
+| Function | Description |
+|----------|-------------|
+| `READ_BYTES(path)` | Read file as byte buffer |
+| `WRITE_BYTES(path, buf)` | Write byte buffer to file |
+| `READ_TEXT(path, encoding)` | Read text file |
+| `WRITE_TEXT(path, text, encoding)` | Write text file |
 
 ### Type Conversion
 
 | Function | Description |
 |----------|-------------|
-| `INT(v)` / `CINT(v)` | Convert to integer |
-| `STR(v)` / `CSTR(v)` | Convert to string |
-| `BOOL(v)` | Convert to boolean |
-| `LIST(...)` | Create list |
-| `NUM(v)` | Convert to float |
+| `INT(v)` / `CINT(v)` | To integer |
+| `STR(v)` / `CSTR(v)` | To string |
+| `BOOL(v)` | To boolean |
+| `LIST(...)` | Create list from args |
+| `NUM(v)` | To float |
 
 ### Type Checking
 
-- `IS_INT(v)` - Is integer type
-- `IS_STR(v)` - Is string type
-- `IS_LIST(v)` - Is list type
-- `IS_BOOL(v)` - Is boolean type
+- `IS_INT(v)`, `IS_STR(v)`, `IS_LIST(v)`, `IS_BOOL(v)`
 
-### Entity Actions
+### Entity Runtime API
 
-    @player MOVE 5 RIGHT
-    @enemy DAMAGE 25
-    @player HEAL 50
+| Function | Description |
+|----------|-------------|
+| `SPAWN(name, role, health, x, y, z=0)` | Create entity, return Entity |
+| `DESPAWN(entity)` | Remove entity |
+| `GET_ENTITY(name)` | Find by name (NULL if not found) |
+| `ENTITIES()` | List all entities |
+| `ENTITIES_BY_ROLE(role)` | List by role |
+| `ENTITIES_IN_RADIUS(x, y, r)` | List within radius |
+| `NEAREST_ENTITY(x, y)` | Closest entity (NULL if none) |
+| `COUNT_ROLE(role)` | Count by role |
+| `WORLD_SIZE()` | Total entities |
 
-### String Interpolation
+### Memory Management
+
+| Function | Description |
+|----------|-------------|
+| `ALLOC(size)` | Allocate `size` bytes, return handle |
+| `FREE(handle)` | Free block |
+| `MEM_READ(handle, offset)` | Read 1 byte |
+| `MEM_WRITE(handle, offset, value)` | Write 1 byte (0-255) |
+| `MEM_READ_U16 / _U16_BE` | Read 2-byte LE/BE |
+| `MEM_WRITE_U16 / _U16_BE` | Write 2-byte LE/BE |
+| `MEM_READ_U32 / _U32_BE` | Read 4-byte LE/BE |
+| `MEM_WRITE_U32 / _U32_BE` | Write 4-byte LE/BE |
+| `MEM_READ_I32 / _I32_BE` | Read signed 4-byte |
+| `MEM_WRITE_I32 / _I32_BE` | Write signed 4-byte |
+| `MEM_READ_F32 / _F32_BE` | Read 4-byte float |
+| `MEM_WRITE_F32 / _F32_BE` | Write 4-byte float |
+| `MEM_READ_STR(handle, off, len)` | Read string |
+| `MEM_WRITE_STR(handle, off, s)` | Write string (null-terminated) |
+| `MEM_ALLOC_STR(text)` | Alloc + write string, return handle |
+| `MEM_READ_CSTR(handle, off=0)` | Read until NUL |
+| `MEM_FILL(handle, off, len, v)` | Fill bytes |
+| `MEM_ZERO(handle)` | Zero all bytes |
+| `MEM_COPY(src, so, dst, do, len)` | Copy between blocks |
+| `MEM_SIZE(handle)` | Size of block |
+| `MEM_ADDR(handle)` | Native address (info only) |
+| `MEM_IS_FREED(handle)` | Freed? |
+| `MEM_DUMP(handle, off, len)` | Hex dump (print) |
+| `MEM_STATS()` | Stats (print) |
+
+### INPUT / JSON
+
+| Function | Description |
+|----------|-------------|
+| `INPUT()` | Read line from stdin |
+| `INPUT(prompt)` | Print prompt, read line |
+| `JSON_PARSE(text)` | Parse JSON string |
+| `JSON_STRINGIFY(value, indent=None)` | Serialize to JSON |
+
+### Other
+
+| Function | Description |
+|----------|-------------|
+| `TIME()` | Current time in ms (float) |
+| `SAY(text)` | Print with `[AXIOM]` prefix |
+| `SAYF(text)` | Print formatted |
+| `ON(event, handler)` | Register event callback |
+| `ENABLE_ANSI()` | Enable ANSI on Windows |
+
+---
+
+## String Interpolation
 
     SAYF "Name: {name}, HP: {@player.health}"
-
-### Complete Example
-
-    VAR score = 0
-
-    FOR i IN 10
-      VAR dmg = RANDOM(5, 20)
-      @enemy DAMAGE dmg
-      score = score + dmg
-
-      IF i == MID(10)
-        SAYF "Halfway! Score: {score}"
-
-      SLEEP 500 MS
-
-    SAYF "Final score: {score}"
+    SAYF "Value: {math.PI}"
+    SAYF "List: {lst[0]}"
 
 ---
 
@@ -344,9 +424,35 @@ shows a warning (`DEPRECATION_MODE` config).
 
     module_name.variable        // global variable
     module_name.Function()      // function call
+    NEW module_name.ClassName() // class instantiation
 
 **Example**:
 
     IMPORT "axm/modules/math.axc"
     SAYF "PI = {math.PI}"
     SAYF "Square(5) = {math.Square(5)}"
+    SAYF "add(2, 3) = {math.add(2, 3)}"
+
+---
+
+## Cheat Sheet: Common Mistakes
+
+| Wrong | Right | Why |
+|-------|-------|-----|
+| `SAY a, b, c` | `SAYF "{a} {b} {c}"` | SAY takes 1 expression |
+| `FN foo()` | `TASK foo()` | FN is not a keyword |
+| `DEF foo()` | `TASK foo()` | DEF is not a keyword |
+| `... END` | (indent-based) | END is not a keyword |
+| `true` / `false` | `TRUE` / `FALSE` | case-sensitive |
+| `&&` / `\|\|` / `!` | `AND` / `OR` / `NOT` | keyword, not symbols |
+| `VAR x` (no `=`) | `VAR x = value` | value required |
+| `WHILE x < 10` | `WHILE x < 10 DO` | DO required |
+| `ELSE IF` | `ELIF` | one word |
+| `FOR i IN range(5)` | `FOR i IN 5` | range() not available |
+| `TASK foo(x: int)` | `TASK foo(x: INT)` | types are uppercase |
+| `RETURN` at top-level | (inside TASK only) | error otherwise |
+| `math.xor(a, b)` | `math.xor_(a, b)` | `and`/`or`/`not` are keywords |
+| `NEW Player` | `NEW Player()` | `()` required |
+| `IMPORT` inside TASK | (top-level only) | nested import not supported |
+
+---
