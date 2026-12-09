@@ -1147,13 +1147,31 @@ class Runtime:
             return None
         
         elif isinstance(node, Import):
-            module = self.module_loader.load(node.path)
+            # Pass current module base_dir (for nested imports)
+            base_dir = self.module_loader.current_base_dir()
+            module = self.module_loader.load(node.path, base_dir=base_dir)
             module_name = node.path.replace(".axc", "").split("/")[-1].split("\\")[-1]
-            self.globals[module_name] = module
-            # Daftarkan class dari module ke runtime utama (jika belum ada)
+            self.globals[module_name] = module 
+            
+            # register classes (error on collision unless allowed)
+            allow_collision = getattr(self.world, "config", {}).get(
+                "ALLOW_CLASS_COLLISION", False
+            )
             for cls_name, cls_def in module.classes.items():
-                if cls_name not in self.classes:
-                    self.classes[cls_name] = cls_def
+                if cls_name in self.classes:
+                    if allow_collision:
+                        # Skip with warning
+                        print(
+                            f"[AXIOM WARNING] Class '{cls_name}' already "
+                            f"defined (module '{module_name}'); skipping."
+                        )
+                        continue
+                    raise AXMRuntimeError(
+                        f"Class '{cls_name}' already defined "
+                        f"(collision from module '{module_name}'). "
+                        f"Set ALLOW_CLASS_COLLISION=true in config to skip."
+                    )
+                self.classes[cls_name] = cls_def
         
         elif isinstance(node, ClassDef):
             # Resolve parent to ClassDef reference

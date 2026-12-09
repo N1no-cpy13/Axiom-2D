@@ -133,11 +133,76 @@ def strip_comment(line):
         i += 1
 
     return line
+    
+def _count_unescaped_quotes(line, quote_char):
+    """Hitung quote yang tidak di-escape di line."""
+    count = 0
+    i = 0
+    n = len(line)
+    while i < n:
+        c = line[i]
+        if c == '\\' and i + 1 < n:
+            i += 2
+            continue
+        if c == quote_char:
+            count += 1
+        i += 1
+    return count
+
+
+def _merge_multiline_strings(code):
+    """Gabung baris yang punya string unclosed (multi-line string).
+
+    Strategi: scan per-line, kalau quote count ganjil, berarti string
+    belum ditutup. Gabung dengan line berikutnya, ulangi sampai genap.
+    Newline di dalam string diganti jadi '\\n' (escape), biar lexer
+    bisa handle.
+    """
+    lines = code.split('\n')
+    result = []
+    i = 0
+    n = len(lines)
+    while i < n:
+        line = lines[i]
+        # cek quote " dan ' — hitung yang ganjil
+        # note: cuma handle string quote, bukan char
+        dq = _count_unescaped_quotes(line, '"')
+        sq = _count_unescaped_quotes(line, "'")
+        # skip line yang bukan string (tidak ada quote)
+        if dq % 2 == 0 and sq % 2 == 0:
+            result.append(line)
+            i += 1
+            continue
+        # string unclosed — gabung dengan line berikutnya
+        merged = line
+        j = i + 1
+        # tentukan quote yang unclosed
+        if dq % 2 == 1:
+            # double quote unclosed
+            while j < n:
+                merged += '\\n' + lines[j]
+                if _count_unescaped_quotes(lines[j], '"') % 2 == 1:
+                    j += 1
+                    break
+                j += 1
+        else:
+            # single quote unclosed
+            while j < n:
+                merged += '\\n' + lines[j]
+                if _count_unescaped_quotes(lines[j], "'") % 2 == 1:
+                    j += 1
+                    break
+                j += 1
+        result.append(merged)
+        i = j
+    return '\n'.join(result)
 
 def lex(code: str):
+    # Preprocess: merge mutli-line strings 
+    code = _merge_multiline_strings(code)
     tokens = []
     indent_stack = [0]
-    lines = code.splitlines()
+    lines = code.split('\n')
     bracket_lines = 0
 
     for line_no, raw in enumerate(lines, 1):

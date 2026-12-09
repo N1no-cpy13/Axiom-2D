@@ -11,6 +11,7 @@ class ModuleLoader:
         self.runtime = runtime 
         self.loaded_modules = {}  # {path: Module}
         self.loading = set()      # circular check
+        self._base_dir_stack = [] # stack of current module base_dir
     
     def load(self, path, base_dir=None):
         # Resolve relative path to base_dir 
@@ -55,14 +56,44 @@ class ModuleLoader:
         self.runtime.classes = {}
         
         # Mark loading (circular check)
-        self.loading.add(resolved_path)
+        
+        # Push base_dir for this module (so nested imports resolve correctly)
+        module_dir = os.path.dirname(resolved_path)
+        self._base_dir_stack.append(module_dir)
         
         try:
             # Execute all nodes in module
             for node in ast:
                 if isinstance(node, Import):
-                    # Recursive import (relative to module directory)
-                    self.load(node.path, base_dir=os.path.dirname(resolved_path))
+                    # Recursive import (relative to module dir)
+                    inner_module = self.load(node.path, base_dir=module_dir)
+                    # Register in current module's globals 
+                    inner_name = (
+                        node.path.replace(".axc", "")
+                        .split("/")[-1]
+                        .split("\\")[-1]
+                    )
+                    self.runtime.globals[inner_name] = inner_module
+                    # Also register classes
+                    allow_collision = False
+                    if hasattr(self.runtime, "world") and self.runtime.world is not None:
+                        allow_collision = getattr(self.runtime.world, "config", {}).get(
+                            "ALLOW_CLASS_COLLISION", False
+                        )
+                    for cls_name, cls_def in inner_module.classes.items():
+                        if cls_name in self.runtime.classes:
+                            if not allow_collision:
+                                raise ImportError(
+                                    f"Class '{cls_name}' already defined "
+                                    f"(collision from module '{inner_name}'). "
+                                    f"Set ALLOW_CLASS_COLLISION=true in config to skip."
+                                )
+                            print(
+                                f"[AXIOM WARNING] Class '{cls_name}' already "
+                                f"defined (module '{inner_name}'); skipping."
+                            )
+                            continue 
+                        self.runtime.classes[cls_name] = cls_def
                 else:
                     self.runtime.execute_node(node)
             
@@ -72,16 +103,24 @@ class ModuleLoader:
             module.classes = dict(self.runtime.classes)
             
         finally:
+            # Pop base_dir
+            self._base_dir_stack.pop()
             # Restore runtime state
-            self.runtime.globals = old_globals 
+            self.runtime.globals = old_globals
             self.runtime.functions = old_functions
             self.runtime.classes = old_classes
-            self.runtime.pc = old_pc 
+            self.runtime.pc = old_pc
             self.loading.discard(resolved_path)
         
         # Cache module
         self.loaded_modules[resolved_path] = module 
         return module 
+    
+    def current_base_dir(self):
+        """Current module directory (or None if top-level)"""
+        if self._base_dir_stack:
+            return self._base_dir_stack[-1]
+        return None
 
 
 class BoundModuleFunction:
