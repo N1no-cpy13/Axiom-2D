@@ -2,7 +2,7 @@
 # Axiom-2D
 # Tick-Based Game Engine
 
-![Version](https://img.shields.io/badge/version-1.2.0-blue)
+![Version](https://img.shields.io/badge/version-1.2.1-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Python](https://img.shields.io/badge/python-3.8%2B-yellow)
 
@@ -27,10 +27,7 @@
 - **Control Flow** - `IF/ELIF/ELSE`, `WHILE ... DO`, `FOR`, `SWITCH/CASE/DEFAULT`
 - **AXC Module System** - Import `.axc` modules, namespaces, nested imports
 - **Dict, List, NULL** - `{"key": value}`, `[1, 2, 3]`, `NULL` keyword
-- **Deprecation System** - Warn user about old syntax (configurable)
 - **JSON Configuration** - Easy world setup
-- **Scientific Notation** - `1e308`, `1.5e-10`, `2E+5`
-- **Multi-line Strings** - String literals that span lines
 
 ---
 
@@ -169,7 +166,7 @@ SAYF "1 + 2 = {utils.Add(1, 2)}"
 * Class in module: `NEW module.ClassName(...)`
 * Inheritance from module: `CLASS Child EXTENDS module.Parent`
 
-**Note**: Nested imports inside modules currently don't resolve paths relative to the module directory (see Known Limitations).
+**Note**: Nested imports resolve relative to the module directory (fixed in v1.2.1).
 
 ---
 
@@ -430,26 +427,12 @@ Edit `GAME_CONFIG.json`:
 
 ---
 
-## Recent Changes (v1.2.0)
-
-### New Features
-
-* **Memory management** — `ALLOC`, `FREE`, and 18 `MEM_*` builtins (handle-based, ctypes-backed, safety-checked)
-* **C-string helpers** — `MEM_ALLOC_STR`, `MEM_READ_CSTR`
-* **Entity runtime API** — `SPAWN`, `DESPAWN`, `GET_ENTITY`, `ENTITIES`, `ENTITIES_BY_ROLE`, `ENTITIES_IN_RADIUS`, `NEAREST_ENTITY`, `COUNT_ROLE`, `WORLD_SIZE`
-* **INPUT & JSON** — `INPUT([prompt])`, `JSON_PARSE(text)`, `JSON_STRINGIFY(value, [indent])`
-* **Scientific notation** — `1e308`, `1.5e-10`, `2E+5`
-* **Multi-line strings** — string literals can span multiple lines
-* **math.axc v2.1** — ~180 functions (basic + advanced)
-* **Lexer unescape** — escape sequences resolved at lex time (fixes `JSON_PARSE("{\"key\": 1}")`)
+## Recent Changes (v1.2.1)
 
 ### Bug Fixes
 
-* Lexer: comment detection in strings, escaped quotes, bracket validation, `:` as identifier stop char
-* Parser: `~` unary operator, typed params using `COLON` (was `DOT`), `@entity.attr = value` assignment, `SAY` expression
-* Runtime: scope leak in function calls, short-circuit `AND`/`OR`, `For` loop snapshot, `RETURN` at top-level, read-only entity attributes
-* Builtins: `HEAL` clamps to `max_health`
-* Engine: bounds sentinel, `keep_velocity_on_block` flag
+* Module: nested imports now resolve relative to module directory 
+* Module: class name collisions raise `ImportError` by default, `ALLOW_CLASS_COLLISION=true`
 
 ### Module Versions
 
@@ -459,8 +442,7 @@ Edit `GAME_CONFIG.json`:
 
 ### Known Limitations
 
-* Nested `IMPORT` inside modules doesn't resolve paths relative to the module directory
-* Class name collisions across modules (first loaded wins)
+* Class name collisions raise `ImportError` by default (set `ALLOW_CLASS_COLLISION=true` to skip with warning)
 * `SAY` accepts only 1 expression (use `SAYF` for multiple values)
 * `WHILE` requires `DO` keyword
 * `FN` / `DEF` / `END` are not keywords (use `TASK` + indent)
