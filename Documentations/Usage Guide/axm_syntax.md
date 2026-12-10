@@ -9,6 +9,9 @@ Quick reference for AXM language syntax.
 - **Yield points** (`MOVE`, `DAMAGE`, `HEAL`) only work at **top-level** (not inside nested blocks).
 - `SAY` accepts only **1 expression**. Use `SAYF` for multiple values.
 - `FN` / `DEF` / `END` are **not** AXM keywords. Use `TASK` + indent.
+- `WHILE` requires `DO` keyword.
+- `ELIF` is one word (`ELSE IF` is **not** valid).
+- `RETURN` at top-level raises an error.
 
 ## Comments
 
@@ -180,7 +183,7 @@ Use `\\n` for a literal `\n` (backslash + n).
 
 `times` can be:
 - **Integer**: loop `0` to `times-1`
-- **List**: iterate each item
+- **List**: iterate each item (snapshot — safe against mutation)
 - **String**: iterate each character
 
     FOR i IN 5
@@ -244,6 +247,35 @@ Both only valid inside `FOR`/`WHILE`.
     @player.x = 5              // ERROR: read-only property
 
 **Note**: `x`, `y`, `z`, `IsDead`, `IsAlive` are **read-only** (property without setter).
+
+---
+
+## TRY / CATCH / FINALLY
+
+    TRY
+      // code that might fail
+    CATCH err
+      // handle error (err = error message string)
+    FINALLY
+      // always runs (optional)
+
+**Notes:**
+- Catches `AXMRuntimeError`, `RuntimeError`, `ImportError`
+- `RETURN` / `BREAK` / `CONTINUE` bubble up normally (not caught)
+- Nested `TRY` supported
+- `TRY` requires at least one `CATCH` or `FINALLY` block
+- Error in `CATCH` propagates (can be caught by outer `TRY`)
+- Error in `FINALLY` overrides original error (Python `finally` semantics)
+
+**Example:**
+
+    TRY
+      VAR data = READ_TEXT("save.json")
+      SAY data
+    CATCH err
+      SAY "Failed: " + err
+    FINALLY
+      SAY "cleanup"
 
 ---
 
@@ -433,26 +465,8 @@ Both only valid inside `FOR`/`WHILE`.
     SAYF "Square(5) = {math.Square(5)}"
     SAYF "add(2, 3) = {math.add(2, 3)}"
 
----
-
-## Cheat Sheet: Common Mistakes
-
-| Wrong | Right | Why |
-|-------|-------|-----|
-| `SAY a, b, c` | `SAYF "{a} {b} {c}"` | SAY takes 1 expression |
-| `FN foo()` | `TASK foo()` | FN is not a keyword |
-| `DEF foo()` | `TASK foo()` | DEF is not a keyword |
-| `... END` | (indent-based) | END is not a keyword |
-| `true` / `false` | `TRUE` / `FALSE` | case-sensitive |
-| `&&` / `\|\|` / `!` | `AND` / `OR` / `NOT` | keyword, not symbols |
-| `VAR x` (no `=`) | `VAR x = value` | value required |
-| `WHILE x < 10` | `WHILE x < 10 DO` | DO required |
-| `ELSE IF` | `ELIF` | one word |
-| `FOR i IN range(5)` | `FOR i IN 5` | range() not available |
-| `TASK foo(x: int)` | `TASK foo(x: INT)` | types are uppercase |
-| `RETURN` at top-level | (inside TASK only) | error otherwise |
-| `math.xor(a, b)` | `math.xor_(a, b)` | `and`/`or`/`not` are keywords |
-| `NEW Player` | `NEW Player()` | `()` required |
-| `IMPORT` inside TASK | (top-level only) | nested import not supported |
+**Notes:**
+- Nested imports resolve relative to the module directory (fixed in v1.2.1)
+- Class name collisions raise `ImportError` by default (`ALLOW_CLASS_COLLISION=true` to skip)
 
 ---

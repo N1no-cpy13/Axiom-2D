@@ -2,7 +2,7 @@
 # Axiom-2D
 # Tick-Based Game Engine
 
-![Version](https://img.shields.io/badge/version-1.2.1-blue)
+![Version](https://img.shields.io/badge/version-1.3.0-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Python](https://img.shields.io/badge/python-3.8%2B-yellow)
 
@@ -24,7 +24,7 @@
 - **Raw File I/O Builtins** - `READ_BYTES`, `WRITE_BYTES`, `READ_TEXT`, and `WRITE_TEXT` for text I/O
 - **INPUT & JSON** - `INPUT()` for user input, `JSON_PARSE`/`JSON_STRINGIFY` for JSON
 - **Object-Oriented** - `CLASS`, `NEW`, `SELF`, `SUPER`, inheritance, method override
-- **Control Flow** - `IF/ELIF/ELSE`, `WHILE ... DO`, `FOR`, `SWITCH/CASE/DEFAULT`
+- **Control Flow** - `IF/ELIF/ELSE`, `WHILE ... DO`, `FOR`, `SWITCH/CASE/DEFAULT`, `TRY/CATCH/FINALLY`
 - **AXC Module System** - Import `.axc` modules, namespaces, nested imports
 - **Dict, List, NULL** - `{"key": value}`, `[1, 2, 3]`, `NULL` keyword
 - **JSON Configuration** - Easy world setup
@@ -286,6 +286,69 @@ SWITCH x
 
 ---
 
+## TRY / CATCH / FINALLY
+
+Error handling with `TRY`, `CATCH`, and `FINALLY`.
+
+```axm
+TRY
+  VAR data = READ_TEXT("save.json")
+  SAY data
+CATCH err
+  SAY "Gagal load: " + err
+FINALLY
+  SAY "done"
+```
+
+**Notes:**
+
+* `CATCH` variable = error message (string)
+
+* `FINALLY` always runs (success or error)
+
+* Catches `AXMRuntimeError`, `RuntimeError`, `ImportError`
+
+* `RETURN` / BREAK / CONTINUE bubble up normally (not caught)
+
+* Nested `TRY` supported
+
+* `TRY` requires at least one `CATCH` or `FINALLY` block
+
+* Error in `CATCH` propagates (can be caught by outer TRY)
+
+* Error in `FINALLY` overrides original error (Python `finally` semantics)
+
+**Example — nested:**
+
+```axm
+TRY
+  TRY
+    SAY 10 / 0
+  CATCH inner_err
+    SAY "inner: " + inner_err
+CATCH outer_err
+  SAY "outer: " + outer_err
+FINALLY
+  SAY "cleanup"
+```
+
+**Example — with function return:**
+
+```axm
+TASK find()
+  TRY
+    FOR i IN 10
+      IF i == 5
+        RETURN i
+  CATCH err
+    SAY "error: " + err
+  RETURN -1
+
+SAY find()   // 5
+```
+
+---
+
 ## Deprecation System
 
 Deprecated syntax still works, but warns user.
@@ -354,7 +417,7 @@ Documentations/
 │   ├── Signals.md
 │   ├── ModuleLoader.md
 │   ├── Deprecation.md
-│   └── Memory.md          (new)
+│   └── Memory.md
 ├── axc/
 │   ├── README.md
 │   ├── syntax.md
@@ -363,7 +426,6 @@ Documentations/
 ├── Usage Guide/
 │   ├── getting_started.md
 │   ├── axm_syntax.md
-│   └── cheatsheet.md      (new)
 └── testsuite/
     ├── basic.axm
     ├── entities.axm
@@ -427,12 +489,11 @@ Edit `GAME_CONFIG.json`:
 
 ---
 
-## Recent Changes (v1.2.1)
+## Recent Changes (v1.3.0)
 
-### Bug Fixes
+### New Features
 
-* Module: nested imports now resolve relative to module directory 
-* Module: class name collisions raise `ImportError` by default, `ALLOW_CLASS_COLLISION=true`
+* **TRY/CATCH/FINALLY** — error handling with optional catch variable and finally block. Catches `AXMRuntimeError`, `RuntimeError`, `ImportError`. `RETURN`/`BREAK`/`CONTINUE` bubble up normally. Nested TRY supported.
 
 ### Module Versions
 

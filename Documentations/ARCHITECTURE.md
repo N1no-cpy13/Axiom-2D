@@ -56,16 +56,18 @@
   * Multi-line strings supported
   * Scientific notation (`1e308`)
   * `:` is a stop char for identifiers
-* **parser.py** — Converts tokens -> AST
+* **parser.py** -- Converts tokens -> AST
   * Typed params use `COLON` (`TASK foo(x: INT)`)
   * Unary `~` uses `UnaryOp`
   * `@entity.attr = value` supported
+  * `TRY`/`CATCH`/`FINALLY` parsed into `TryCatch` node
 * **ast.py** — Defines AST node types
-* **runtime.py** — Executes AST, manages scope, calls builtins, handles modules + memory
+* **runtime.py** -- Executes AST, manages scope, calls builtins, handles modules + memory
   * Short-circuit `AND`/`OR`
   * `For` loop snapshot of list
   * `RETURN` at top-level raises error
   * Function calls use single scope (no double-push)
+  * `TRY`/`CATCH`/`FINALLY` handled via `_execute_try_catch`
 * **builtins.py** — Built-in functions (SAY, MOVE, DAMAGE, LEN, SPAWN, MEM_*, JSON_*, dll)
 * **signals.py** — Control flow signals (Return, Break, Continue) — marker objects, not exceptions
 * **module_loader.py** — Loads `.axc` modules, handles nested import, circular check, namespaces
@@ -174,7 +176,7 @@ Handle-based, ctypes-backed memory manager. User code never touches raw pointers
 ## Language Features
 
 - **Variables**: `VAR x = 5`, assignment `x = 5`, compound `x += 1`
-- **Control**: `IF`/`ELIF`/`ELSE`, `WHILE ... DO`, `FOR ... IN`, `BREAK`, `CONTINUE`
+- **Control**: `IF`/`ELIF`/`ELSE`, `WHILE ... DO`, `FOR ... IN`, `BREAK`, `CONTINUE`, `TRY`/`CATCH`/`FINALLY`
 - **Functions**: `TASK name(params)`, `RETURN`, default params, type annotation (`INT`/`STR`/`LIST`/`BOOL`/`NUM`)
 - **Entity**: `@player`, attribute `@player.x`, method `@player.damage(10)`, action `@player MOVE 5 UP`
 - **List**: `[1, 2, 3]`, index `list[0]`, slice `list[1..3]`, nested `[[1,2], [3,4]]`

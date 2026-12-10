@@ -19,6 +19,7 @@ Executes the AST and manages program state.
 - **SuperProxy** — Proxy for `SUPER()` access to parent class
 - **BoundMethod** — Bound method object for `instance.method`
 - **FuncPtrValue** — Function pointer value
+- **TryCatch** — TRY/CATCH/FINALLY node (executed by `_execute_try_catch`)
 
 ## Execution Flow
 
@@ -54,6 +55,7 @@ Handles:
 - `SUPER()` reference
 - Pipe (`value |> func`)
 - Instance attribute access (`instance.attr`)
+- TRY/CATCH/FINALLY (via `execute_node(TryCatch)` -> `_execute_try_catch`)
 
 ## Scope Rules
 
@@ -144,6 +146,22 @@ Both return **boolean** (`TRUE`/`FALSE`), not the operand value.
 - `DEFAULT` executes if no case matches
 - `CASE` body has its own scope
 
+## TRY / CATCH / FINALLY
+
+- `TRY` — execute `try_body`
+- On error (`AXMRuntimeError`, `RuntimeError`, `ImportError`):
+  - If `CATCH` exists: bind error message (string) to `catch_var`, execute `catch_body`
+  - If no `CATCH`: error propagates (after `FINALLY`)
+- `FINALLY` — always runs (success or error)
+  - If `finally_body` produces a `Signal` (Return/Break/Continue), it overrides
+  - If `try_body`/`catch_body` produced a `Signal` and `finally` didn't, the signal is preserved
+  - If `finally` raises, it overrides original error (Python semantics)
+- `ReturnSignal` / `BreakSignal` / `ContinueSignal` are **not** caught (bubble up normally)
+- Nested `TRY` supported
+- Error in `CATCH` propagates (can be caught by outer `TRY`)
+
+**Implementation**: `_execute_try_catch(node)` uses Python `try/except/finally`. The `finally` block preserves any `Signal` from `try`/`catch` unless `finally` itself produces one.
+
 ## Sleep
 
 - `SLEEP duration unit` -> loop `world.tick(step_dt)` until deadline (incremental)
@@ -168,15 +186,10 @@ Both return **boolean** (`TRUE`/`FALSE`), not the operand value.
   - `SELF`/`SUPER` outside method
   - Memory errors (out-of-bounds, use-after-free, double-free, unknown handle)
   - `FOR` on bool
+  - **Caught by `TRY/CATCH`** (not propagated to top-level if caught)
 - `ImportError`:
   - Circular import
   - Module not found
 - Suggestion via Levenshtein distance (`Did you mean 'x'?`)
-
-## Removed/Deprecated
-
-- Double scope push in function calls (was causing scope leak) — fixed
-- `NewExpr` redundant class resolution — fixed
-- `_unescape` in builtins — moved to lexer
 
 ---

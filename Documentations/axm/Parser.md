@@ -28,6 +28,7 @@ Supports:
 - **Import**: `IMPORT "path/to/module.axc"`
 - **NULL**: `NULL` literal (falsy)
 - **Switch**: `SWITCH expr`, `CASE value`, `DEFAULT` (indent-based)
+- **TRY/CATCH/FINALLY**: `TRY`, `CATCH err`, `FINALLY` (indent-based)
 - **Pipe**: `value |> func`, `value |> func(arg)`
 - **Function pointer**: `&func_name`, `(&func_name)(args)`
 
@@ -136,6 +137,17 @@ Supports:
 - `CASE 1 ...` -> `(case_expr, body)`
 - `DEFAULT ...` -> `default_body`
 
+### TRY / CATCH / FINALLY
+
+- `TRY ... CATCH err ... FINALLY ...` -> `TryCatch(try_body, catch_var, catch_body, finally_body)`
+  - `try_body` — list of statements (required, min 1)
+  - `catch_var` — string (or `None` if no CATCH)
+  - `catch_body` — list of statements (or `[]`)
+  - `finally_body` — list of statements (or `[]`)
+- `TRY ... CATCH err ...` -> `TryCatch(try_body, "err", catch_body, [])`
+- `TRY ... FINALLY ...` -> `TryCatch(try_body, None, [], finally_body)`
+- `TRY` requires at least one `CATCH` or `FINALLY`
+
 ### Pipe
 
 - `value |> func` -> `PipeExpr(value, Variable("func"))`
@@ -178,5 +190,8 @@ Supports:
   - Invalid direction
   - Invalid type annotation
   - Unexpected `ASSIGN`
+  - `TRY` body empty
+  - `TRY` without `CATCH` or `FINALLY`
+  - `CATCH` without variable name
 
 ---
