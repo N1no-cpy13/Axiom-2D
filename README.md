@@ -295,7 +295,7 @@ TRY
   VAR data = READ_TEXT("save.json")
   SAY data
 CATCH err
-  SAY "Gagal load: " + err
+  SAY "load failed: " + err
 FINALLY
   SAY "done"
 ```
