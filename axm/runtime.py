@@ -780,6 +780,51 @@ class Runtime:
                 
         return None  
     
+    def _execute_try_catch(self, node):
+        """Execute TRY/CATCH/FINALLY
+        
+        - try_body executes; if it raises, catch_body runs with the error
+        message bound to catch_var.
+        - finally_body always runs (success or error).
+        - If finally_body raises, that error propagates (overrides original).
+        - ReturnSignal / BreakSignal / ContinueSignal bubble up normally.
+        """
+        caught_error = None
+        result = None
+        
+        # --- TRY ---
+        try:
+            result = self.execute_block(node.try_body)
+        except (AXMRuntimeError, RuntimeError, ImportError) as e:
+            caught_error = e
+            # Bind error msg to catch_var
+            if node.catch_var is not None:
+                self.push_scope({})
+                try:
+                    self.current_scope()[node.catch_var] = str(e)
+                    result = self.execute_block(node.catch_body)
+                finally:
+                    self.pop_scope()
+            # If no CATCH, error propagates (finally still runs below)
+        finally:
+            # --- FINALLY ---
+            if node.finally_body:
+                # Run finally, but PRESERVE result signal if try/catch returned one
+                from .signals import Signal as _Signal
+                finally_result = self.execute_block(node.finally_body)
+                # Only override if finally produced a signal (return/break/continue)
+                # OR if try/catch didn't produce one
+                if isinstance(finally_result, _Signal):
+                    result = finally_result
+                elif result is None:
+                    result = finally_result 
+        
+        # Re-raise if we caught but had no CATCH block
+        if caught_error is not None and node.catch_var is None:
+            raise caught_error 
+        
+        return result
+    
     def tick(self, dt=0.0):
         self.dt = dt 
         if not self.running:
@@ -1120,6 +1165,9 @@ class Runtime:
                         return result
                 finally:
                     self.pop_scope()
+        
+        elif isinstance(node, TryCatch):
+            return self._execute_try_catch(node)
         
         elif isinstance(node, Switch):
             subject_val = self.eval(node.subject)

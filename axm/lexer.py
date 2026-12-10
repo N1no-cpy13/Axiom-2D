@@ -10,7 +10,8 @@ KEYWORDS = {
     "STR", "INT", "LIST", "BOOL", "NUM",
     "IMPORT", "NULL",
     "CLASS", "NEW", "SELF", "SUPER", "EXTENDS",
-    "SWITCH", "CASE", "DEFAULT"
+    "SWITCH", "CASE", "DEFAULT",
+    "TRY", "CATCH", "FINALLY"
 }
 
 # Deprecated keywords - still works, but warns user 

@@ -576,6 +576,8 @@ class Parser:
             return self.parse_class_def()
         if t.type == "FUN" or t.type == "TASK":
             return self.parse_function_def()
+        if t.type == "TRY":
+            return self.parse_try_catch()
         if t.type == "IMPORT":
             self.eat("IMPORT")
             if self.cur().type != "STRING":
@@ -938,6 +940,49 @@ class Parser:
         self.skip_newlines()
 
         return ClassDef(name, parent, body)
+    
+    def parse_try_catch(self):
+        self.eat("TRY")
+        self.skip_newlines()
+        self.eat("INDENT")
+        try_body = self.parse_block()
+        # try_body must have at least 1 statement
+        if not try_body:
+            raise ParserError("TRY body cannot be empty")
+        
+        catch_var = None
+        catch_body = []
+        finally_body = []
+        
+        # Optional CATCH
+        if self.cur().type == "CATCH":
+            self.eat("CATCH")
+            if self.cur().type != "IDENT":
+                raise ParserError(
+                    f"Expected error variable name after CATCH, "
+                    f"got {self.cur().type} at line {self.cur().line}"
+                )
+            catch_var = self.cur().value
+            self.eat("IDENT")
+            self.skip_newlines()
+            self.eat("INDENT")
+            catch_body = self.parse_block()
+        
+        # Optional FINALLY
+        if self.cur().type == "FINALLY":
+            self.eat("FINALLY")
+            self.skip_newlines()
+            self.eat("INDENT")
+            finally_body = self.parse_block()
+        
+        # Must have at least CATCH or FINALLY
+        if catch_var is None and not finally_body:
+            raise ParserError(
+                "TRY requires at least one CATCH or FINALLY block"
+            )
+        
+        self.skip_newlines()
+        return TryCatch(try_body, catch_var, catch_body, finally_body)
             
     def parse_say(self):
         self.eat("SAY")

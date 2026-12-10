@@ -169,6 +169,20 @@ class ClassDef(Node):
     def __repr__(self):
         return f"ClassDef({self.name}, parent={self.parent})"
 
+class TryCatch(Node):
+    def __init__(self, try_body, catch_var, catch_body, finally_body):
+        self.try_body = try_body
+        self.catch_var = catch_var        # str or None
+        self.catch_body = catch_body      # list or []
+        self.finally_body = finally_body  # list or []
+    def __repr__(self):
+        return (
+            f"TryCatch(try={len(self.try_body)}, "
+            f"catch_var={self.catch_var!r}, "
+            f"catch={len(self.catch_body)}, "
+            f"finally={len(self.finally_body)})"
+        )
+
 # ========== Expressions ==========
 class Expr(Node):
     pass
