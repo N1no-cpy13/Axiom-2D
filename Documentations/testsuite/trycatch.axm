@@ -1,0 +1,307 @@
+// trycatch.axm - TRY/CATCH/FINALLY test suite
+// Run: set AXM_FILE_TO_RUN = "Documentations/testsuite/trycatch.axm"
+//
+// Each test prints PASS or FAIL, with expected vs actual on failure.
+
+VAR passed = 0
+VAR failed = 0
+
+TASK check(name, expected, actual)
+  IF expected == actual
+    SAYF "[PASS] {name}"
+    passed = passed + 1
+  ELSE
+    SAYF "[FAIL] {name}"
+    SAYF "       expected: {expected}"
+    SAYF "       actual:   {actual}"
+    failed = failed + 1
+
+// ============================================
+// 1. TRY success - CATCH must NOT run
+// ============================================
+TASK test_01_try_success()
+  VAR catch_ran = FALSE
+  VAR result = 0
+  TRY
+    result = 1
+  CATCH err
+    catch_ran = TRUE
+  check("01 try success: result", 1, result)
+  check("01 try success: catch skipped", FALSE, catch_ran)
+
+// ============================================
+// 2. TRY error - CATCH runs, error message bound
+// ============================================
+TASK test_02_try_error()
+  VAR caught = ""
+  VAR after_error = FALSE
+  TRY
+    SAY 10 / 0
+    after_error = TRUE
+  CATCH err
+    caught = err
+  check("02 try error: catch ran", TRUE, caught != "")
+  check("02 try error: code after error skipped", FALSE, after_error)
+
+// ============================================
+// 3. FINALLY runs on success
+// ============================================
+TASK test_03_finally_success()
+  VAR finally_ran = FALSE
+  TRY
+    VAR x = 1
+  FINALLY
+    finally_ran = TRUE
+  check("03 finally on success", TRUE, finally_ran)
+
+// ============================================
+// 4. FINALLY runs on error
+// ============================================
+TASK test_04_finally_error()
+  VAR finally_ran = FALSE
+  TRY
+    SAY 10 / 0
+  CATCH err
+    VAR ignored = err
+  FINALLY
+    finally_ran = TRUE
+  check("04 finally on error", TRUE, finally_ran)
+
+// ============================================
+// 5. FINALLY runs even if CATCH errors
+// ============================================
+TASK test_05_finally_after_catch_error()
+  VAR finally_ran = FALSE
+  VAR outer_caught = ""
+  TRY
+    TRY
+      SAY 10 / 0
+    CATCH inner
+      SAY 10 / 0
+    FINALLY
+      finally_ran = TRUE
+  CATCH outer
+    outer_caught = outer
+  check("05 finally after catch error", TRUE, finally_ran)
+  check("05 outer caught error", TRUE, outer_caught != "")
+
+// ============================================
+// 6. Nested TRY - inner catches, outer continues
+// ============================================
+TASK test_06_nested_try()
+  VAR inner_caught = FALSE
+  VAR outer_caught = FALSE
+  TRY
+    TRY
+      SAY 10 / 0
+    CATCH e
+      inner_caught = TRUE
+  CATCH e
+    outer_caught = TRUE
+  check("06 nested: inner caught", TRUE, inner_caught)
+  check("06 nested: outer not caught", FALSE, outer_caught)
+
+// ============================================
+// 7. Error in CATCH propagates to outer
+// ============================================
+TASK test_07_error_in_catch()
+  VAR inner_caught = FALSE
+  VAR outer_caught = FALSE
+  TRY
+    TRY
+      SAY 10 / 0
+    CATCH e1
+      inner_caught = TRUE
+      SAY 10 / 0
+  CATCH e2
+    outer_caught = TRUE
+  check("07 error in catch: inner caught", TRUE, inner_caught)
+  check("07 error in catch: outer caught", TRUE, outer_caught)
+
+// ============================================
+// 8. TRY without CATCH - error propagates
+// ============================================
+TASK test_08_no_catch()
+  VAR finally_ran = FALSE
+  VAR outer_caught = FALSE
+  TRY
+    TRY
+      SAY 10 / 0
+    FINALLY
+      finally_ran = TRUE
+  CATCH e
+    outer_caught = TRUE
+  check("08 no catch: finally ran", TRUE, finally_ran)
+  check("08 no catch: outer caught", TRUE, outer_caught)
+
+// ============================================
+// 9. RETURN in TRY bubbles up (function exits)
+// ============================================
+TASK test_09_return_in_try()
+  TASK find()
+    TRY
+      FOR i IN 10
+        IF i == 5
+          RETURN i
+    CATCH err
+      RETURN -999
+    RETURN -1
+  check("09 return in try", 5, find())
+
+// ============================================
+// 10. BREAK in TRY bubbles up to loop
+// ============================================
+TASK test_10_break_in_try()
+  TASK loop_break()
+    VAR total = 0
+    FOR i IN 10
+      TRY
+        IF i == 3
+          BREAK
+        total = total + i
+      CATCH err
+        VAR ignored = err
+    RETURN total
+  // 0 + 1 + 2 = 3, then break at i=3 before adding
+  check("10 break in try", 3, loop_break())
+
+// ============================================
+// 11. CONTINUE in TRY bubbles up to loop
+// ============================================
+TASK test_11_continue_in_try()
+  TASK loop_continue()
+    VAR total = 0
+    FOR i IN 6
+      TRY
+        IF i == 2
+          CONTINUE
+        total = total + i
+      CATCH err
+        VAR ignored = err
+    RETURN total
+  // skip 2: 0 + 1 + 3 + 4 + 5 = 13
+  check("11 continue in try", 13, loop_continue())
+
+// ============================================
+// 12. RETURN in FINALLY overrides TRY return
+// ============================================
+TASK test_12_return_in_finally()
+  TASK override_test()
+    TRY
+      RETURN 1
+    FINALLY
+      RETURN 2
+  check("12 return in finally overrides", 2, override_test())
+
+// ============================================
+// 13. RETURN in FINALLY preserves signal from CATCH
+// ============================================
+TASK test_13_finally_with_signal()
+  TASK find()
+    TRY
+      SAY 10 / 0
+    CATCH err
+      RETURN 42
+    FINALLY
+      VAR cleanup = TRUE
+  check("13 finally with catch return", 42, find())
+
+// ============================================
+// 14. TRY catches ImportError
+// ============================================
+TASK test_14_catch_import_error()
+  VAR caught = FALSE
+  TRY
+    IMPORT "axm/modules/nonexistent_module.axc"
+  CATCH err
+    caught = TRUE
+  check("14 catch ImportError", TRUE, caught)
+
+// ============================================
+// 15. TRY catches RuntimeError from builtin
+// ============================================
+TASK test_15_catch_builtin_error()
+  VAR caught = FALSE
+  TRY
+    VAR x = INT("not_a_number")
+  CATCH err
+    caught = TRUE
+  check("15 catch builtin error", TRUE, caught)
+
+// ============================================
+// 16. TRY catches memory error
+// ============================================
+TASK test_16_catch_memory_error()
+  VAR caught = FALSE
+  TRY
+    VAR buf = ALLOC(4)
+    SAY MEM_READ(buf, 100)
+  CATCH err
+    caught = TRUE
+  check("16 catch memory error", TRUE, caught)
+
+// ============================================
+// 17. FINALLY runs even if TRY returns
+// ============================================
+TASK test_17_finally_on_return()
+  VAR finally_ran = FALSE
+  TASK run()
+    TRY
+      RETURN 1
+    FINALLY
+      finally_ran = TRUE
+    RETURN 0
+  VAR r = run()
+  check("17 finally on return: result", 1, r)
+  check("17 finally on return: finally ran", TRUE, finally_ran)
+
+// ============================================
+// 18. TRY does not catch control-flow signals
+// ============================================
+TASK test_18_no_catch_signal()
+  VAR catch_ran = FALSE
+  TASK f()
+    TRY
+      RETURN 7
+    CATCH err
+      catch_ran = TRUE
+    RETURN 0
+  VAR r = f()
+  check("18 signal not caught: result", 7, r)
+  check("18 signal not caught: catch skipped", FALSE, catch_ran)
+
+// ============================================
+// Run all tests
+// ============================================
+SAY "============================================"
+SAY "TRY/CATCH/FINALLY TEST SUITE"
+SAY "============================================"
+
+test_01_try_success()
+test_02_try_error()
+test_03_finally_success()
+test_04_finally_error()
+test_05_finally_after_catch_error()
+test_06_nested_try()
+test_07_error_in_catch()
+test_08_no_catch()
+test_09_return_in_try()
+test_10_break_in_try()
+test_11_continue_in_try()
+test_12_return_in_finally()
+test_13_finally_with_signal()
+test_14_catch_import_error()
+test_15_catch_builtin_error()
+test_16_catch_memory_error()
+test_17_finally_on_return()
+test_18_no_catch_signal()
+
+SAY "============================================"
+SAYF "PASSED: {passed}"
+SAYF "FAILED: {failed}"
+SAY "============================================"
+
+IF failed == 0
+  SAY "ALL TESTS PASS"
+ELSE
+  SAY "SOME TESTS FAILED"
