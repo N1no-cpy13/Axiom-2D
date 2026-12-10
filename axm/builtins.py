@@ -419,6 +419,52 @@ class Builtins:
         return list(args)
     def NUM(self, value):
         return float(value)
+    def RANGE(self, *args):
+        """RANGE(stop) / RANGE(start, stop) / RANGE(start, stop, step)
+
+        Return list of integers (like Python's range(), but as a list).
+
+        Examples:
+          RANGE(5)         -> [0, 1, 2, 3, 4]
+          RANGE(2, 7)      -> [2, 3, 4, 5, 6]
+          RANGE(0, 10, 2)  -> [0, 2, 4, 6, 8]
+          RANGE(10, 0, -2) -> [10, 8, 6, 4, 2]
+          RANGE(5, 5)      -> []
+        """
+        n = len(args)
+        if n == 1:
+            start, stop, step = 0, args[0], 1
+        elif n == 2:
+            start, stop, step = args[0], args[1], 1
+        elif n == 3:
+            start, stop, step = args[0], args[1], args[2]
+        else:
+            raise RuntimeError(
+                f"RANGE: expected 1-3 arguments, got {n}"
+            )
+        
+        # Validate types (int only, not bool)
+        for name, val in (("start", start), ("stop", stop), ("step", step)):
+            if not isinstance(val, int) or isinstance(val, bool):
+                raise RuntimeError(
+                    f"RANGE: {name} must be INT, got {type(val).__name__}"
+                )
+        
+        if step == 0:
+            raise RuntimeError("RANGE: step cannot be zero")
+        
+        # Safety limit to prevent accidental huge allocations
+        MAX_RANGE_SIZE = 1_000_000
+        if step > 0:
+            size = max(0, (stop - start + step - 1) // step)
+        else:
+            size = max(0, (start - stop - step - 1) // (-step))
+        if size > MAX_RANGE_SIZE:
+            raise RuntimeError(
+                f"RANGE: size {size} exceeds limit {MAX_RANGE_SIZE}"
+            )
+        
+        return list(range(start, stop, step))
     
     # MATH OPERATIONS
     def FLOOR(self, n):
