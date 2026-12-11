@@ -19,7 +19,9 @@ class World:
         self._event_emitter = None
         
         self.keep_velocity_on_block = False
-        self._event_emitter = None
+        # Game clock
+        self.game_time = 0.0 # accumulated dt
+        self.tick_count = 0 # number of ticks run
     
     def add_entity(self, name, role, health, x, y, z=0):
         if name in self.entity_names:
@@ -114,16 +116,18 @@ class World:
         self.entities.clear()
         self.entity_names.clear()
     
-    # NEW: get world size (number of entities)
+    # get world size
     def size(self):
         return len(self.entities)
-    
-    # game tick 
+
     def tick(self, dt=0.0):
+        # Update game clock
         if dt > 0:
+            self.game_time += dt
+            self.tick_count += 1
             for entity in list(self.entities.values()):
                 entity.tick_cooldown(dt)
-                
+        
         for entity in list(self.entities.values()):
             entity.update(self)
         self.cleanup_dead_entities()

@@ -502,8 +502,6 @@ def lex(code: str):
                 tokens.append(Token(word, word, line_no))
             elif word in TIME_UNITS:
                 tokens.append(Token("TIME_UNIT", word, line_no))
-            elif word in DIRECTIONS:
-                tokens.append(Token("DIRECTION", word, line_no))
             else:
                 tokens.append(Token("IDENT", word, line_no))
                     

@@ -239,6 +239,32 @@ class Builtins:
         
         return True
     
+    # OUTPUT (RAW)
+    def PRINT_RAW(self, text=""):
+        """Print without [AXIOM] prefix and without trailing newline
+        Use \\n in text for newlines.
+        """
+        print(str(text), end="", flush=True)
+        return None
+    
+    def PRINT(self, text=""):
+        """Print without [AXIOM] prefix, with trailing newline."""
+        print(str(text), flush=True)
+        return None
+    
+    # GAME CLOCK
+    def WORLD_TIME(self):
+        """Game time in seconds (accumulated dt since start)."""
+        if self.world is None:
+            return 0.0
+        return float(getattr(self.world, "game_time", 0.0))
+    
+    def WORLD_TICK(self):
+        """Number of ticks elapsed since start"""
+        if self.world is None:
+            return 0
+        return int(getattr(self.world, "tick_count", 0))
+    
     def ON(self, event_name, handler):
         if not isinstance(event_name, str) or not event_name:
             raise RuntimeError("ON: event_name must be a non-empty string")

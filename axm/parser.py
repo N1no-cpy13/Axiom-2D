@@ -35,10 +35,19 @@ class Parser:
             self.eat("MOVE")
             amount = self.parse_expression()
             
-            if self.cur().type not in ("DIRECTION", "STRING"):
-                raise ParserError(f"Expected direction, got {self.cur().type}")
+            # Direction can be a STRING literal or IDENT (bare word)
+            if self.cur().type == "STRING":
+                direction = self.parse_expression()
+            elif self.cur().type == "IDENT":
+                # Convert bare IDENT to Str
+                direction = String(self.cur().value)
+                self.eat("IDENT")
+            else:
+                raise ParserError(
+                    f"Expected direction (STRING or IDENT), "
+                    f"got {self.cur().type} at line {self.cur().line}"
+                )
             
-            direction = self.parse_expression()
             self.skip_newlines()
             return Move(subject, amount, direction)
         
@@ -391,11 +400,6 @@ class Parser:
         elif token.type == "NULL":
             self.eat("NULL")
             return Null()
-        
-        elif token.type == "DIRECTION":
-            val = token.value 
-            self.eat("DIRECTION")
-            return String(val)
         
         elif token.type == "LPAREN":
             self.eat("LPAREN")
