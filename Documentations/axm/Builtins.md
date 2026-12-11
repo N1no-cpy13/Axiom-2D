@@ -150,6 +150,7 @@ Handle-based, ctypes-backed. All operations go through `runtime.memory`
 - `BOOL(value)` — Convert to boolean
 - `LIST(*args)` — Create list from args
 - `NUM(value)` — Convert to float
+- `RANGE(stop)` / `RANGE(start, stop)` / `RANGE(start, stop, step)` — Generate list of integers (for `FOR` loops). Supports positive and negative step. Max size 1M.
 
 ---
 

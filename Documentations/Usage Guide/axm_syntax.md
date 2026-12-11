@@ -185,6 +185,7 @@ Use `\\n` for a literal `\n` (backslash + n).
 - **Integer**: loop `0` to `times-1`
 - **List**: iterate each item (snapshot — safe against mutation)
 - **String**: iterate each character
+- **RANGE(...)**: loop over generated integers
 
     FOR i IN 5
       SAYF "i = {i}"           // 0, 1, 2, 3, 4
@@ -195,10 +196,17 @@ Use `\\n` for a literal `\n` (backslash + n).
     FOR char IN "abc"
       SAYF "char = {char}"
 
+    FOR i IN RANGE(0, 10, 2)
+      SAYF "i = {i}"           // 0, 2, 4, 6, 8
+
+    FOR i IN RANGE(10, 0, -2)
+      SAYF "i = {i}"           // 10, 8, 6, 4, 2
+
 **Notes**:
 - `BREAK` and `CONTINUE` work inside `FOR` loop
 - `FOR i IN TRUE` -> error (bool not iterable)
 - `FOR i IN 5.5` -> error (float not iterable)
+- `FOR i IN RANGE(...)` works (RANGE returns a list)
 
 ### BREAK / CONTINUE
 
@@ -373,6 +381,7 @@ Both only valid inside `FOR`/`WHILE`.
 | `BOOL(v)` | To boolean |
 | `LIST(...)` | Create list from args |
 | `NUM(v)` | To float |
+| `RANGE(stop)` / `RANGE(start, stop)` / `RANGE(start, stop, step)` | Generate list of integers |
 
 ### Type Checking
 
