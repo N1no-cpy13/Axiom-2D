@@ -77,7 +77,6 @@ class Builtins:
         entity._last_move = {"direction": dir_key, "steps": steps}
         
         return True
-            
 
     def DAMAGE(self, entity, amount):
         if not isinstance(amount, (int, float)):
@@ -248,13 +247,13 @@ class Builtins:
         return None
     
     def PRINT(self, text=""):
-        """Print without [AXIOM] prefix, with trailing newline."""
+        """Print without [AXIOM] prefix, with trailing newline"""
         print(str(text), flush=True)
         return None
     
     # GAME CLOCK
     def WORLD_TIME(self):
-        """Game time in seconds (accumulated dt since start)."""
+        """Game time in seconds (accumulated dt since start)"""
         if self.world is None:
             return 0.0
         return float(getattr(self.world, "game_time", 0.0))
