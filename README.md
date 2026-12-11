@@ -2,7 +2,7 @@
 # Axiom-2D
 # Tick-Based Game Engine
 
-![Version](https://img.shields.io/badge/version-1.3.0-blue)
+![Version](https://img.shields.io/badge/version-1.4.0-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Python](https://img.shields.io/badge/python-3.8%2B-yellow)
 
@@ -21,13 +21,12 @@
 - **Entity Runtime API** - `SPAWN`, `DESPAWN`, `GET_ENTITY`, `ENTITIES`, `ENTITIES_BY_ROLE`, `ENTITIES_IN_RADIUS`, `NEAREST_ENTITY`, `COUNT_ROLE`, `WORLD_SIZE`
 - **AXM Scripting Language** - Custom syntax with lexer, parser, runtime
 - **Memory Management** - Real memory allocation via `ALLOC`/`FREE` and 18 `MEM_*` builtins (handle-based, safety-checked)
-- **Raw File I/O Builtins** - `READ_BYTES`, `WRITE_BYTES`, `READ_TEXT`, and `WRITE_TEXT` for text I/O
 - **INPUT & JSON** - `INPUT()` for user input, `JSON_PARSE`/`JSON_STRINGIFY` for JSON
 - **Object-Oriented** - `CLASS`, `NEW`, `SELF`, `SUPER`, inheritance, method override
 - **Control Flow** - `IF/ELIF/ELSE`, `WHILE ... DO`, `FOR`, `SWITCH/CASE/DEFAULT`, `TRY/CATCH/FINALLY`
+- **Flexible Loops** - `FOR i IN RANGE(start, stop, step)` (positive/negative step)
 - **AXC Module System** - Import `.axc` modules, namespaces, nested imports
 - **Dict, List, NULL** - `{"key": value}`, `[1, 2, 3]`, `NULL` keyword
-- **JSON Configuration** - Easy world setup
 
 ---
 
