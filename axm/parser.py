@@ -17,10 +17,16 @@ class Parser:
         if self.pos >= len(self.tokens):
             return Token("EOF", None)
         return self.tokens[self.pos]
-
+    
+    ONE_LINE_STARTS = ("SAY", "SAYF", "RETURN", "BREAK", "CONTINUE",
+                                        "SLEEP", "DAMAGE", "IDENT", "AT", "SELF", "SUPER", "IMPORT")
+    oneline = False
+    
     def eat(self, type_):
         if self.cur().type == type_:
             self.pos += 1
+        elif type_ == "INDENT" and self.cur().type in self.ONE_LINE_STARTS:
+            self.oneline = True
         else:
             raise ParserError(
                 f"Expected {type_}, got {self.cur().type} at line {self.cur().line}"
@@ -66,6 +72,15 @@ class Parser:
         raise ParserError("Invalid entity action")
     
     def parse_block(self):
+        if self.oneline:
+            self.oneline = False
+            stmt = self.statement()
+            ended = (self.tokens[self.pos - 1].type == "NEWLINE"
+                          or self.cur().type in ("EOF", "ELIF", "ELSE", "CATCH", "FINALLY"))
+            if not ended:
+                raise ParserError(f"One-line block allows only 1 statement (line {stmt.line})")
+            return [stmt]
+            
         body = []
         while self.cur().type != "DEDENT":
             if self.cur().type == "NEWLINE":
@@ -574,6 +589,13 @@ class Parser:
 
     # ---------- statements ----------
     def statement(self):
+        line = self.cur().line
+        node = self._statement()
+        if node is not None:
+            node.line = line
+        return node
+    
+    def _statement(self):
         t = self.cur()
         
         if t.type == "CLASS":
@@ -887,15 +909,7 @@ class Parser:
         self.eat("INDENT")
             
         # parse body 
-        body = []
-        while self.cur().type != "DEDENT":
-            if self.cur().type == "NEWLINE":
-                self.eat("NEWLINE")
-                continue 
-            stmt = self.statement()
-            if stmt is not None:
-                body.append(stmt)
-        self.eat("DEDENT")
+        body = self.parse_block()
         self.skip_newlines()
             
         return FunctionDef(name, params, body)

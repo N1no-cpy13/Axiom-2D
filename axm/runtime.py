@@ -859,6 +859,16 @@ class Runtime:
                 return
 
     def execute_node(self, node):
+        try:
+            return self._execute_node(node)
+        except (AXMRuntimeError, RuntimeError, TypeError, ValueError) as e:
+            line = getattr(node, "line", None)
+            if line and not getattr(e, "axm_line", None):
+                e.axm_line = line
+                e.args = (f"{e} (line {line})",)
+            raise 
+    
+    def _execute_node(self, node):
 
         # SAY
         if isinstance(node, Say):

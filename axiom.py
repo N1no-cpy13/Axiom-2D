@@ -18,7 +18,9 @@ def run():
 
     world_name = config["WORLD_NAME"]
     world_tick = config.get("WORLD_TICK", 0.01)
-    axm_file = config["AXM_FILE_TO_RUN"]
+    import sys
+    cli_files = [a for a in sys.argv[1:] if not a.startswith("--")]
+    axm_file = cli_files[0] if cli_files else config["AXM_FILE_TO_RUN"]
     debug = config.get("DEBUG", False)
     deprecation_mode = config.get("DEPRECATION_MODE", "warn")
     

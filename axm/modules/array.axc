@@ -73,7 +73,7 @@ TASK Slice(lst, start, end)
   RETURN result
 
 // Filter list by predicate (returns list of values where predicate true)
-// Note: AXM Don't have function pointer, so we use threshold here
+// Note: filter functions below use a threshold value
 TASK FilterGreater(lst, threshold)
   VAR result = []
   FOR i IN LEN(lst)
