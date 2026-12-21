@@ -26,7 +26,7 @@ SAYF "After insert: {items[0]}"
 
 // Test REMOVE
 REMOVE(items, "potion")
-SAYF "After remove, contains potion: {CONTAINS(items, "potion")}"
+SAYF "After remove, contains potion: {CONTAINS(items, 'potion')}"
 
 // Test INDEX_OF
 VAR idx = INDEX_OF(items, "key")

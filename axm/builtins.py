@@ -280,6 +280,12 @@ class Builtins:
         self.runtime.events.on(event_name, callback)
         return True
     
+    # GAME LOOP
+    def STOP(self):
+        self.runtime.stopped = True
+        self.runtime.running = False
+        return True
+    
     # LISTS OPERATIONS 
     def LEN(self, obj):
         if hasattr(obj, 'value'):

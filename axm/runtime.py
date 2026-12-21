@@ -41,6 +41,14 @@ class AXMRuntimeError(Exception):
     pass
 
 class Runtime:
+    TYPE_METHODS = {
+        list: ("LEN", "APPEND", "POP", "REMOVE", "INSERT", "SORT",
+               "CONTAINS", "INDEX_OF"),
+        dict: ("LEN", "HAS_KEY", "GET_KEY", "SET_KEY", "DELETE_KEY",
+               "KEYS", "VALUES", "MERGE", "CLEAR"),
+        str: ("LEN", "UPPER", "LOWER", "TRIM", "REPLACE", "SPLIT"),
+    }
+    
     def __init__(self, world):
         self.world = world
         self.globals = {}
@@ -49,6 +57,7 @@ class Runtime:
         self.classes = {}
         
         self.running = True
+        self.stopped = False
         self.pc = 0
         self.program = []
         
@@ -469,6 +478,14 @@ class Runtime:
             obj = self.eval(expr.obj)
             attr_name = expr.attr
             
+            # Built-in type methods
+            for type_, names in self.TYPE_METHODS.items():
+                if isinstance(obj, type_) and attr_name in names:
+                    if isinstance(obj, dict) and attr_name in obj:
+                        break # dict key wins over method name 
+                    builtin = getattr(self.builtins, attr_name)
+                    return lambda *args: builtin(obj, *args)
+            
             # Dict attribute access (player.name -> player["name"])
             if isinstance(obj, dict):
                 if attr_name not in obj:
@@ -826,6 +843,21 @@ class Runtime:
         return result
     
     def tick(self, dt=0.0):
+        if not self.running:
+            return 
+        
+        if self.pc < len(self.program):
+            self._run_program(dt)
+        else:
+            self.dt = dt
+            self.events.emit("tick", dt)
+        
+        # After the script ends, keep looping only if a tick handler exists
+        if self.pc >= len(self.program):
+            has_handler = bool(self.events._listeners.get("tick"))
+            self.running = has_handler and not self.stopped
+    
+    def _run_program(self, dt):
         self.dt = dt 
         if not self.running:
             return
