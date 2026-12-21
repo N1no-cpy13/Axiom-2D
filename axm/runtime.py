@@ -66,6 +66,10 @@ class Runtime:
                 
         self.builtins = Builtins(self)
         
+        # Coroutines
+        from .scheduler import Scheduler
+        self.scheduler = Scheduler(self)
+        
         self.events = EventBus()
         if hasattr(self.world, "set_event_emitter"):
             self.world.set_event_emitter(self.events.emit)
@@ -852,10 +856,14 @@ class Runtime:
             self.dt = dt
             self.events.emit("tick", dt)
         
+        if not self.stopped:
+            self.scheduler.update(dt)
+        
         # After the script ends, keep looping only if a tick handler exists
         if self.pc >= len(self.program):
             has_handler = bool(self.events._listeners.get("tick"))
-            self.running = has_handler and not self.stopped
+            has_task = bool(self.scheduler.tasks)
+            self.running = (has_handler or has_task) and not self.stopped
     
     def _run_program(self, dt):
         self.dt = dt 
@@ -955,6 +963,7 @@ class Runtime:
                         self.dt = step_dt
                         if self.world is not None and hasattr(self.world, "tick"):
                             self.world.tick(step_dt)
+                        self.scheduler.update(step_dt)
                     time.sleep(min(0.02, max(0.0, deadline - now)))
                 
         # DAMAGE

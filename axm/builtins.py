@@ -281,6 +281,12 @@ class Builtins:
         return True
     
     # GAME LOOP
+    def START(self, name, *args):
+        if not isinstance(name, str):
+            raise RuntimeError("START: function name must be a string")
+        self.runtime.scheduler.start(name, list(args))
+        return True
+    
     def STOP(self):
         self.runtime.stopped = True
         self.runtime.running = False
