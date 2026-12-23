@@ -681,6 +681,11 @@ class Parser:
             name = t.value 
             next_token = self.tokens[self.pos + 1] if self.pos + 1 < len(self.tokens) else Token("EOF")
             
+            # entity action on a variable
+            if next_token.type in ("MOVE", "DAMAGE", "HEAL"):
+                self.eat("IDENT")
+                return self.parse_entity_action_from_expr(Variable(name))
+
             # attribute assignment
             if next_token and next_token.type == "DOT":
                 var_expr = self.parse_primary()

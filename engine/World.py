@@ -8,6 +8,8 @@ class _BoundsBlocker:
         return "<bounds>"
     def __bool__(self):
         return False
+
+BOUNDS_BLOCKER = _BoundsBlocker()
         
 class World:
     def __init__(self, name="UnnamedWorld"):
@@ -200,6 +202,9 @@ class World:
         if moved > 0:
             entity._position = [ex, ey, ez]
         
+        if isinstance(blocker, Entity):
+            self._emit("collision", {"entity": entity, "other": blocker})
+
         return moved > 0, blocker
     
     def __repr__(self):

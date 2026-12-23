@@ -281,6 +281,10 @@ class Builtins:
         return True
     
     # GAME LOOP
+    def ATTACH(self, entity, instance):
+        self.runtime.behaviors.attach(entity, instance)
+        return True
+
     def START(self, name, *args):
         if not isinstance(name, str):
             raise RuntimeError("START: function name must be a string")
