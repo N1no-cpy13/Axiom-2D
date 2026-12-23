@@ -148,3 +148,9 @@ enemies = world.get_entities_by_role("ENEMY")
 near = world.get_entities_in_radius(5, 5, 10)
 tagged = world.find_by_tag("boss")
 ```
+
+---
+
+## Collision Event
+
+`try_move` emits `collision` with `{"entity": mover, "other": blocker}` when another entity blocks the move. World bounds do not emit it.

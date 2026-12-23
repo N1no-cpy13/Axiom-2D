@@ -205,3 +205,10 @@ After the script ends, the loop keeps running while a `tick` handler or a corout
 ## Coroutines
 
 See `Scheduler.md`.
+
+---
+
+## Behaviors and Speculation
+
+- `runtime.behaviors` updates attached behaviors every tick (see `Behaviors.md`)
+- `runtime.speculator` runs `SUPPOSE` / `ATTEMPT` (see `Speculation.md`)

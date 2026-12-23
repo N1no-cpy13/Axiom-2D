@@ -270,3 +270,7 @@ Handle-based, ctypes-backed. All operations go through `runtime.memory`
 - List: `LEN`, `APPEND`, `POP`, `REMOVE`, `INSERT`, `SORT`, `CONTAINS`, `INDEX_OF`
 - Dict: `LEN`, `HAS_KEY`, `GET_KEY`, `SET_KEY`, `DELETE_KEY`, `KEYS`, `VALUES`, `MERGE`, `CLEAR`
 - String: `LEN`, `UPPER`, `LOWER`, `TRIM`, `REPLACE`, `SPLIT`
+
+## Behaviors
+
+- `ATTACH(entity, instance)`: attach a behavior object to an entity (see `Behaviors.md`)

@@ -25,6 +25,10 @@
 - **Object-Oriented** - `CLASS`, `NEW`, `SELF`, `SUPER`, inheritance, method override
 - **Control Flow** - `IF/ELIF/ELSE`, `WHILE ... DO`, `FOR`, `SWITCH/CASE/DEFAULT`, `TRY/CATCH/FINALLY`
 - **Flexible Loops** - `FOR i IN RANGE(start, stop, step)` (positive/negative step)
+- **Game Loop & Coroutines** - `START`/`STOP`, non-blocking `SLEEP` inside started tasks
+- **Entity Behaviors** - `ATTACH` a class with `on_tick`, `on_collide`, `on_death`
+- **SUPPOSE / ATTEMPT** - Run a block, then keep or undo its changes
+- **Handy Syntax** - One-line blocks, type methods (`x.LEN()`), errors with line numbers
 - **AXC Module System** - Import `.axc` modules, namespaces, nested imports
 - **Dict, List, NULL** - `{"key": value}`, `[1, 2, 3]`, `NULL` keyword
 
@@ -39,6 +43,9 @@ cd Axiom-2D
 
 # Run with default configuration
 python axiom.py
+
+# Or run a specific script
+python axiom.py hello.axm
 ```
 
 ---
@@ -348,6 +355,37 @@ SAY find()   // 5
 
 ---
 
+
+## SUPPOSE and ATTEMPT
+
+```axm
+VAR money = 100
+SUPPOSE
+  money -= 150
+KEEP IF money >= 0
+SAY money    // 100, the change was undone
+```
+
+`ATTEMPT` / `OTHERWISE` / `PASS IF` tries several ways and keeps the first that passes. See `Documentations/axm/Speculation.md`.
+
+---
+
+## Entity Behaviors
+
+```axm
+CLASS Walker
+  TASK on_tick(dt)
+    me MOVE 1 RIGHT
+    IF me.x >= 3
+      STOP()
+
+ATTACH(@player, NEW Walker())
+```
+
+See `Documentations/axm/Behaviors.md`.
+
+---
+
 ## Deprecation System
 
 Deprecated syntax still works, but warns user.
@@ -416,7 +454,10 @@ Documentations/
 │   ├── Signals.md
 │   ├── ModuleLoader.md
 │   ├── Deprecation.md
-│   └── Memory.md
+│   ├── Memory.md
+│   ├── Scheduler.md
+│   ├── Behaviors.md
+│   └── Speculation.md
 ├── axc/
 │   ├── README.md
 │   ├── syntax.md
@@ -487,6 +528,13 @@ Edit `GAME_CONFIG.json`:
 * `MAX_TOTAL_ALLOC` **optional** — default 256 MB (total memory)
 
 ---
+
+## Unreleased
+
+* Command-line script argument, line numbers in errors, one-line blocks, type methods
+* Game loop, coroutines, per-entity behaviors, `SUPPOSE` / `ATTEMPT`
+* New keywords: `SUPPOSE`, `KEEP`, `ATTEMPT`, `OTHERWISE`, `PASS`
+* Fixed crash when a move hits the world bounds
 
 ## Recent Changes (v1.3.0)
 

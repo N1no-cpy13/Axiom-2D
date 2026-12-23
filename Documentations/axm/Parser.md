@@ -200,3 +200,11 @@ Supports:
 
 If `INDENT` is expected but a simple statement follows on the same line,
 `parse_block` reads exactly one statement.
+
+---
+
+## Speculation and Entity Variables
+
+- `SUPPOSE <block> KEEP IF <expr>`
+- `ATTEMPT <block> {OTHERWISE <block>} PASS IF <expr>`
+- `MOVE`, `DAMAGE` and `HEAL` also work after a variable: `me MOVE 1 LEFT`

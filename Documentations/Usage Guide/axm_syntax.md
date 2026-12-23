@@ -514,3 +514,19 @@ Only **one simple statement** is allowed (no nested block, no `VAR`).
     START("blink", 500)
 
 Call `STOP()` to end a program that has tick handlers or endless tasks.
+
+---
+
+## SUPPOSE / ATTEMPT
+
+```axm
+SUPPOSE
+  score -= 10
+KEEP IF score >= 0
+
+ATTEMPT
+  pay_with_balance()
+OTHERWISE
+  pay_with_points()
+PASS IF bill == 0
+```

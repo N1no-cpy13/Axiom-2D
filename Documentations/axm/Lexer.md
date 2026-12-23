@@ -162,3 +162,7 @@ Example: `1+1` -> `NUMBER(1)`, `OP(+)`, `NUMBER(1)`
   - Invalid number
 
 ---
+
+## Speculation Keywords
+
+`SUPPOSE`, `KEEP`, `ATTEMPT`, `OTHERWISE`, `PASS`
