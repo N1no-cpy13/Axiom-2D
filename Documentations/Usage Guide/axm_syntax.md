@@ -479,3 +479,38 @@ Both only valid inside `FOR`/`WHILE`.
 - Class name collisions raise `ImportError` by default (`ALLOW_CLASS_COLLISION=true` to skip)
 
 ---
+
+## One-Line Blocks
+
+    TASK bagi(a, b) RETURN a / b
+    IF x > 3 SAY "big"
+    ELSE SAY "small"
+    FOR i IN 3 SAY i
+    WHILE n < 3 DO n += 1
+
+Works for `TASK`, `IF`/`ELIF`/`ELSE`, `FOR`, `WHILE`, `CASE`/`DEFAULT`, `TRY`/`CATCH`/`FINALLY`.
+Only **one simple statement** is allowed (no nested block, no `VAR`).
+
+## Type Methods
+
+    items.APPEND("key")     // same as APPEND(items, "key")
+    SAY items.LEN()
+    SAY name.UPPER()
+
+## Game Loop
+
+    TASK update(dt)
+      STOP()
+
+    ON("tick", "update")
+
+## Coroutines
+
+    TASK blink(ms)
+      WHILE TRUE DO
+        SAY "blink"
+        SLEEP ms MS
+
+    START("blink", 500)
+
+Call `STOP()` to end a program that has tick handlers or endless tasks.

@@ -256,3 +256,17 @@ Handle-based, ctypes-backed. All operations go through `runtime.memory`
 - `ENABLE_ANSI()` — Enable ANSI escape on Windows terminal
 
 ---
+
+## Game Loop & Coroutines
+
+- `ON("tick", handler)` — Call `handler(dt)` every tick after the script ends
+- `START(name, *args)` — Run a `TASK` as a coroutine
+- `STOP()` — End the game loop and all tasks
+
+## Method Syntax
+
+`x.NAME(args)` equals `NAME(x, args)`.
+
+- List: `LEN`, `APPEND`, `POP`, `REMOVE`, `INSERT`, `SORT`, `CONTAINS`, `INDEX_OF`
+- Dict: `LEN`, `HAS_KEY`, `GET_KEY`, `SET_KEY`, `DELETE_KEY`, `KEYS`, `VALUES`, `MERGE`, `CLEAR`
+- String: `LEN`, `UPPER`, `LOWER`, `TRIM`, `REPLACE`, `SPLIT`

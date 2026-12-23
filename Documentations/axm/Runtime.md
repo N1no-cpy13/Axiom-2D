@@ -193,3 +193,15 @@ Both return **boolean** (`TRUE`/`FALSE`), not the operand value.
 - Suggestion via Levenshtein distance (`Did you mean 'x'?`)
 
 ---
+
+## Error Line Numbers
+
+Runtime errors end with `(line N)`. Inside modules, N is the line in the `.axc` file.
+
+## Game Loop
+
+After the script ends, the loop keeps running while a `tick` handler or a coroutine exists, until `STOP()`.
+
+## Coroutines
+
+See `Scheduler.md`.

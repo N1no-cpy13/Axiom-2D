@@ -73,6 +73,7 @@
 * **module_loader.py** — Loads `.axc` modules, handles nested import, circular check, namespaces
 * **deprecation.py** — Warns about deprecated syntax (`FUN` -> `TASK`)
 * **memory.py** — Handle-based memory manager (ctypes-backed)
+* **scheduler.py** — Coroutines (`START`, non-blocking `SLEEP` inside tasks)
 
 ---
 
@@ -91,7 +92,7 @@
     NEW module_name.ClassName() // class instantiation
 
 **Scope**: only global variables, functions, and classes are exported
-**Nested import**: modules can import other modules (but path resolution may be wrong — see Known Limitations)
+**Nested import**: modules can import other modules 
 **Circular check**: prevents circular imports
 
 ---
@@ -102,7 +103,7 @@
 - Top-level -> yield (wait for next tick)
 - Inside `IF`/`WHILE`/`FOR`/function -> execute immediately (no yield)
 
-**Sleep**: blocking, but advances world time incrementally so cooldowns keep decaying.
+**Sleep**: blocking at top level (cooldowns and coroutines keep running); non-blocking inside a coroutine.
 
 ---
 
@@ -193,13 +194,9 @@ Handle-based, ctypes-backed memory manager. User code never touches raw pointers
 
 ## Known Limitations
 
-- Nested `IMPORT` inside modules doesn't resolve paths relative to the module directory
-- Class name collisions across modules (first loaded wins)
 - `SAY` accepts only 1 expression (use `SAYF` for multiple values)
 - `WHILE` requires `DO` keyword
 - `FN` / `DEF` / `END` are not keywords (use `TASK` + indent)
-- No `range(a, b, step)` (only `FOR i IN N`)
-- No `TRY`/`CATCH` (errors stop the script)
 - No `MATCH` (use `SWITCH`/`CASE`)
 
 ---

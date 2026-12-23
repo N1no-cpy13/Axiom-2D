@@ -195,3 +195,8 @@ Supports:
   - `CATCH` without variable name
 
 ---
+
+## One-Line Blocks
+
+If `INDENT` is expected but a simple statement follows on the same line,
+`parse_block` reads exactly one statement.

@@ -83,3 +83,9 @@ This is useful for debugging problematic code.
 
 - `MAX_WHILE_ITERATIONS` - Prevent infinite `WHILE` loop (default: 10000)
 - `WORLD_BOUNDS` - Limit world size (optional, infinite if not set)
+
+## Run a Specific Script
+
+    python axiom.py game.axm
+
+Without an argument, `AXM_FILE_TO_RUN` from `GAME_CONFIG.json` is used.

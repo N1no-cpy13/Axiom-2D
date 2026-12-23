@@ -154,9 +154,4 @@ if isinstance(obj, BoundModuleFunction):
 - Module name = file name (no `AS` alias)
 - All globals auto-exported (no `PRIVATE`)
 - No `EXPORT` keyword
-- **Nested `IMPORT` inside modules** doesn't resolve `base_dir` for `Import`
-  nodes handled by `runtime.execute_node` (only top-level `Import` nodes get
-  `base_dir`). Relative paths may resolve against CWD instead of module dir.
-- **Class name collisions** across modules: first loaded wins
-  (`if cls_name not in self.classes`)
 - `scope_stack`/`running`/`dt` not restored on module execution failure

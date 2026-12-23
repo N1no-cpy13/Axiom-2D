@@ -12,13 +12,13 @@ Only **global variables** and **functions** are exported:
     VAR name = "utils"          // ✅ exported
     VAR version = "1.0"         // ✅ exported
 
-    FUN Add(a, b)               // ✅ exported
+    TASK Add(a, b)               // ✅ exported
       RETURN a + b
 
     IF TRUE                     // ❌ not exported (block)
       VAR temp = "hidden"       // ❌ not exported (local)
 
-    FUN Test()                  // ✅ exported
+    TASK Test()                  // ✅ exported
       VAR local = "secret"      // ❌ not exported (local)
       RETURN local
 
@@ -58,7 +58,7 @@ Only **global variables** and **functions** are exported:
 
     IMPORT "math.axc"           // relative to axm/modules/
     VAR name = "advanced"
-    FUN CircleArea(r)
+    TASK CircleArea(r)
       RETURN math.PI * math.Square(r)
 
 **File**: `main.axm`

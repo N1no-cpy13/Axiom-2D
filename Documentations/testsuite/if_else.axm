@@ -32,7 +32,7 @@ IF TRUE
 SAYF "outside if: {y}"  // expected: 1
 
 // Test IF with function call
-FUN check(n)
+TASK check(n)
   IF n > 0
     RETURN "positive"
   ELIF n < 0

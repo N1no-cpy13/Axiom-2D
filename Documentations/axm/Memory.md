@@ -379,7 +379,7 @@ with the operation name as prefix.
   - `MAX_ALLOC_SIZE` (default 64 MB)
   - `MAX_TOTAL_ALLOC` (default 256 MB)
 - `Runtime.shutdown()` calls `self.memory.free_all()` — called from `axiom.py`
-  after the main loop ends, and on `KeyboardInterrupt` (via `try/finally`)
+  after the main loop ends
 
 If you call `MEM_*` outside a runtime (e.g. in a unit test), it raises
 `RuntimeError: Memory manager not initialized`.

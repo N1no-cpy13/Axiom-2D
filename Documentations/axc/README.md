@@ -21,7 +21,7 @@ into separate files and importing them.
 **File**: `utils.axc`
 
     VAR version = "1.0"
-    FUN Add(a, b)
+    TASK Add(a, b)
       RETURN a + b
 
 **File**: `main.axm`

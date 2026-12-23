@@ -11,13 +11,13 @@ Example `.axc` modules you can use.
     VAR PI = 3.14159
     VAR E = 2.71828
 
-    FUN Square(x)
+    TASK Square(x)
       RETURN x * x
 
-    FUN CircleArea(r)
+    TASK CircleArea(r)
       RETURN PI * r * r
 
-    FUN Distance2D(x1, y1, x2, y2)
+    TASK Distance2D(x1, y1, x2, y2)
       VAR dx = x2 - x1
       VAR dy = y2 - y1
       RETURN SQRT(dx * dx + dy * dy)
@@ -35,7 +35,7 @@ Example `.axc` modules you can use.
 
 **File**: `axm/modules/string.axc`
 
-    FUN Join(lst, sep)
+    TASK Join(lst, sep)
       VAR result = ""
       FOR i IN LEN(lst)
         IF i > 0
@@ -43,7 +43,7 @@ Example `.axc` modules you can use.
         result = result + lst[i]
       RETURN result
 
-    FUN Repeat(s, n)
+    TASK Repeat(s, n)
       VAR result = ""
       FOR i IN n
         result = result + s
@@ -61,16 +61,16 @@ Example `.axc` modules you can use.
 
 **File**: `axm/modules/utils.axc`
 
-    VAR VERSION = "1.0.0"
+    TASK VERSION = "1.0.0"
 
-    FUN Clamp(value, minv, maxv)
+    TASK Clamp(value, minv, maxv)
       IF value < minv
         RETURN minv
       IF value > maxv
         RETURN maxv
       RETURN value
 
-    FUN Lerp(a, b, t)
+    TASK Lerp(a, b, t)
       RETURN a + (b - a) * t
 
 **Usage**:
@@ -89,7 +89,7 @@ Example `.axc` modules you can use.
     IMPORT "math.axc"
     IMPORT "utils.axc"
 
-    FUN SpawnPosition(angle, radius)
+    TASK SpawnPosition(angle, radius)
       VAR x = math.CircleArea(radius)
       VAR y = utils.Lerp(0, 100, 0.5)
       RETURN x + y
