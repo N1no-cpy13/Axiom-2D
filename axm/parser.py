@@ -76,7 +76,7 @@ class Parser:
             self.oneline = False
             stmt = self.statement()
             ended = (self.tokens[self.pos - 1].type == "NEWLINE"
-                          or self.cur().type in ("EOF", "ELIF", "ELSE", "CATCH", "FINALLY"))
+                          or self.cur().type in ("EOF", "ELIF", "ELSE", "CATCH", "FINALLY", "KEEP", "OTHERWISE", "PASS"))
             if not ended:
                 raise ParserError(f"One-line block allows only 1 statement (line {stmt.line})")
             return [stmt]
@@ -604,6 +604,10 @@ class Parser:
             return self.parse_function_def()
         if t.type == "TRY":
             return self.parse_try_catch()
+        if t.type == "SUPPOSE":
+            return self.parse_suppose()
+        if t.type == "ATTEMPT":
+            return self.parse_attempt()
         if t.type == "IMPORT":
             self.eat("IMPORT")
             if self.cur().type != "STRING":
@@ -963,6 +967,36 @@ class Parser:
         self.skip_newlines()
 
         return ClassDef(name, parent, body)
+    
+    def parse_speculative_block(self, keyword):
+        self.eat(keyword)
+        self.skip_newlines()
+        self.eat("INDENT")
+        body = self.parse_block()
+        self.skip_newlines()
+        return body
+    
+    def parse_verdict(self, keyword, owner):
+        if self.cur().type != keyword:
+            raise ParserError(
+                f"{owner} requires '{keyword} IF <condition>' at line {self.cur().line}"
+            )
+        self.eat(keyword)
+        self.eat("IF")
+        condition = self.parse_expression()
+        self.skip_newlines()
+        return condition
+    
+    def parse_suppose(self):
+        body = self.parse_speculative_block("SUPPOSE")
+        return Suppose(body, self.parse_verdict("KEEP", "SUPPOSE"))
+    
+
+    def parse_attempt(self):
+        branches = [self.parse_speculative_block("ATTEMPT")]
+        while self.cur().type == "OTHERWISE":
+            branches.append(self.parse_speculative_block("OTHERWISE"))
+        return Attempt(branches, self.parse_verdict("PASS", "ATTEMPT"))
     
     def parse_try_catch(self):
         self.eat("TRY")

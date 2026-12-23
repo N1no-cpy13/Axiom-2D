@@ -72,6 +72,10 @@ class Runtime:
         
         self.events = EventBus()
 
+        # SUPPOSE / ATTEMPT
+        from .speculate import Speculator
+        self.speculator = Speculator(self)
+
         # Entity behaviors
         from .behaviors import Behaviors
         self.behaviors = Behaviors(self)
@@ -944,6 +948,8 @@ class Runtime:
 
         # SLEEP
         elif isinstance(node, Sleep):
+            if self.speculator.depth:
+                raise AXMRuntimeError("SLEEP is not allowed inside SUPPOSE/ATTEMPT")
             duration = self.eval(node.duration)
             unit = self.eval(node.unit)
             
@@ -1227,6 +1233,12 @@ class Runtime:
         elif isinstance(node, TryCatch):
             return self._execute_try_catch(node)
         
+        elif isinstance(node, Suppose):
+            self.speculator.suppose(node)
+        
+        elif isinstance(node, Attempt):
+            self.speculator.attempt(node)
+
         elif isinstance(node, Switch):
             subject_val = self.eval(node.subject)
             matched = False

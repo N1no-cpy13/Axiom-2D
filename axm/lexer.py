@@ -11,7 +11,8 @@ KEYWORDS = {
     "IMPORT", "NULL",
     "CLASS", "NEW", "SELF", "SUPER", "EXTENDS",
     "SWITCH", "CASE", "DEFAULT",
-    "TRY", "CATCH", "FINALLY"
+    "TRY", "CATCH", "FINALLY",
+    "SUPPOSE", "KEEP", "ATTEMPT", "OTHERWISE", "PASS"
 }
 
 # Deprecated keywords - still works, but warns user 

@@ -169,6 +169,16 @@ class ClassDef(Node):
     def __repr__(self):
         return f"ClassDef({self.name}, parent={self.parent})"
 
+class Suppose(Node):
+    def __init__(self, body, condition):
+        self.body = body
+        self.condition = condition # Expr
+
+class Attempt(Node):
+    def __init__(self, branches, condition):
+        self.branches = branches # list of bodies
+        self.condition = condition # Expr
+
 class TryCatch(Node):
     def __init__(self, try_body, catch_var, catch_body, finally_body):
         self.try_body = try_body
